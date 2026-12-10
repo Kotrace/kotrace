@@ -1,10 +1,14 @@
 package dev.kotrace.okhttp
 
 import dev.kotrace.adapter.TracePolicy
+import dev.kotrace.bridge.NonSuspendTracingBridge
 import dev.kotrace.span
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /**
  * The README's OkHttp snippets, compiled against this module. Each `README snippet` region is the README block
@@ -15,6 +19,7 @@ internal object ReadmeSnippets {
 
     private const val pricingUrl = "https://api.example.com/pricing"
     private fun routeTemplateOf(request: Request): String = request.url.encodedPath
+    private suspend fun refreshToken(): String = "new"
 
     fun setup() {
         // README snippet: okhttp-setup
@@ -46,6 +51,19 @@ internal object ReadmeSnippets {
     fun spanName(http: OkHttpClient) {
         // README snippet: okhttp-span-name
         val calls = TracingCallFactory(http, spanName = { req -> "http ${req.method} ${routeTemplateOf(req)}" })  // e.g. /users/{id}
+        // end README snippet
+    }
+
+    @OptIn(NonSuspendTracingBridge::class)
+    fun authenticator(http: OkHttpClient) {
+        // README snippet: okhttp-authenticator
+        val refreshing = http.newBuilder()
+            .authenticator { _, response ->
+                val trace = response.request.traceHandoff()?.asCoroutineContext() ?: EmptyCoroutineContext
+                val token = runBlocking(Dispatchers.IO + trace) { span("token_refresh") { refreshToken() } }
+                response.request.newBuilder().header("Authorization", "Bearer $token").build()
+            }
+            .build()
         // end README snippet
     }
 }

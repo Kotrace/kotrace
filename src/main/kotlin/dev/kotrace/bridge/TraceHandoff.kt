@@ -1,8 +1,10 @@
 package dev.kotrace.bridge
 
 import dev.kotrace.Kotrace
+import dev.kotrace.ScopeContext
 import dev.kotrace.Span
 import dev.kotrace.SpanCollector
+import dev.kotrace.SpanContext
 import dev.kotrace.TraceConfig
 import dev.kotrace.collectorMirror
 import dev.kotrace.configMirror
@@ -18,6 +20,8 @@ import dev.kotrace.scopeMirror
 import dev.kotrace.spanMirror
 import dev.kotrace.withMirroredConfig
 import dev.kotrace.withScope
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * The trace context of a coroutine's thread (the current span, [SpanCollector], per-flow [TraceConfig] and scope
@@ -38,6 +42,8 @@ import dev.kotrace.withScope
  * - [withCapturedContext] runs code that reads the thread mirrors itself, such as a library callback calling
  *   [currentThreadSpan], as if on the flow's own thread: the span, collector, configuration and ambient scope id are
  *   all mirrored.
+ * - [asCoroutineContext] starts a coroutine in the flow's context from the bridge, such as an OkHttp `Authenticator`
+ *   refreshing a token in `runBlocking`: its spans are children of [parent] and reach the flow's report (ADR-046).
  *
  * Immutable and thread-safe: capture once, use from any thread.
  */
@@ -64,6 +70,24 @@ class TraceHandoff private constructor(
                 configMirror.mirroring(config) { scopeMirror.mirroring(ambientScopeId, block) }
             }
         }
+
+    /**
+     * The captured context as coroutine context elements: [SpanContext] for [parent], [collector], the captured
+     * configuration override and the ambient [ScopeContext], each only when captured. A coroutine started in it,
+     * on any dispatcher, opens its spans as children of [parent], registered on [collector], so they reach the
+     * flow's report; with neither, its first span is a root it reports itself. As with [withCapturedContext], the
+     * scope is the ambient one, so the installed fallback still resolves when a span opens.
+     *
+     * @sample dev.kotrace.samples.BridgeSamples.handoffAsCoroutineContextUsage
+     */
+    fun asCoroutineContext(): CoroutineContext {
+        var context: CoroutineContext = EmptyCoroutineContext
+        parent?.let { context += SpanContext(it) }
+        collector?.let { context += it }
+        config?.let { context += it }
+        ambientScopeId?.let { context += ScopeContext(it) }
+        return context
+    }
 
     companion object {
         /**

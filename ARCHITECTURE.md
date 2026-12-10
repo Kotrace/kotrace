@@ -514,7 +514,9 @@ pure-JVM consumer drags neither:
   HTTP span **per execution** from it (a clone or retry gets its own span), writes `traceparent`, and reflects
   status/body back while emitting under the flow's captured configuration override (ADR-023). The split exists because
   the interceptor cannot see the coroutine context; the tag is the bridge, and it carries the whole context, not
-  only the parent span. Instrumentation never alters the call's response or exception; a fault it contains reaches
+  only the parent span. `Request.traceHandoff()` exposes that capture read-only, so work OkHttp runs for the call off
+  the coroutine (an `Authenticator`) starts a coroutine in `TraceHandoff.asCoroutineContext()` and joins the caller's
+  trace (ADR-046). Instrumentation never alters the call's response or exception; a fault it contains reaches
   the `FaultHook` as `FaultPhase.HTTP`, and only an armed strict check fails the call (ADR-035). Captured bodies are
   logged as **`sensitive`** events, bounded to `bodyLimit` bytes; a response body is copied as the caller reads
   it (tee-on-read, never read ahead), and streaming and one-shot bodies are omitted (ADR-024).

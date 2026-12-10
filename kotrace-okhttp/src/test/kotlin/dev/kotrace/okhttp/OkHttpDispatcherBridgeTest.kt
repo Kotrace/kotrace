@@ -27,6 +27,8 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import kotlin.coroutines.EmptyCoroutineContext
+import dev.kotrace.bridge.NonSuspendTracingBridge
 import okio.ForwardingSource
 import okio.buffer
 import org.junit.After
@@ -453,5 +455,33 @@ class OkHttpDispatcherBridgeTest {
         }
 
         assertEquals("one crash, one upload", 1, uploads.get())
+    }
+
+    @OptIn(NonSuspendTracingBridge::class)
+    @Test
+    fun `an authenticator refreshing in the request's handoff joins the caller's trace`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(MockResponse().setBody("ok"))
+        val refreshing = OkHttpClient.Builder()
+            .addInterceptor(TracingInterceptor())
+            .authenticator { _, response ->
+                val context = response.request.traceHandoff()?.asCoroutineContext() ?: EmptyCoroutineContext
+                runBlocking(Dispatchers.Default + context) { span("token_refresh") { "Bearer new" } }
+                    .let { response.request.newBuilder().header("Authorization", it).build() }
+            }
+            .build()
+        val collector = SpanCollector()
+
+        withContext(Dispatchers.IO + collector) {
+            span("AccountRepository.fetch") {
+                TracingCallFactory(refreshing).newCall(get()).enqueueAndWait().getOrThrow().close()
+            }
+        }
+
+        val caller = collector.spans.single { it.name == "AccountRepository.fetch" }
+        val refresh = collector.spans.single { it.name == "token_refresh" }
+        assertEquals("a child of the calling span, beside the http span", caller.spanId, refresh.parentId)
+        assertEquals(caller.traceId, refresh.traceId)
+        assertEquals("Bearer new", server.takeRequest().let { server.takeRequest() }.getHeader("Authorization"))
     }
 }

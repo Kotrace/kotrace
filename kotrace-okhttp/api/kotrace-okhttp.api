@@ -12,6 +12,10 @@ public final class dev/kotrace/okhttp/TracingCallFactory : okhttp3/Call$Factory 
 	public fun newCall (Lokhttp3/Request;)Lokhttp3/Call;
 }
 
+public final class dev/kotrace/okhttp/TracingCallFactoryKt {
+	public static final fun traceHandoff (Lokhttp3/Request;)Ldev/kotrace/bridge/TraceHandoff;
+}
+
 public final class dev/kotrace/okhttp/TracingInterceptor : okhttp3/Interceptor {
 	public fun <init> ()V
 	public fun <init> (Ldev/kotrace/okhttp/TracingInterceptor$Level;J)V

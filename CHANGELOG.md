@@ -4,6 +4,17 @@ What changed in each release, and what a consumer must do to upgrade. Every chan
 in [DECISIONS.md](DECISIONS.md). A binary-breaking change bumps the version and gets an entry here in the same commit
 (AGENTS.md § Build And Test).
 
+## 0.9.0 (unreleased)
+
+**Added**
+
+- `TraceHandoff.asCoroutineContext()`: the captured span, collector, configuration override and ambient scope as
+  coroutine context elements, so a coroutine started from a non-suspend bridge joins the flow's trace (ADR-046).
+- `Request.traceHandoff()` in `kotrace-okhttp`: the handoff `TracingCallFactory` captured for a call, so an
+  `Authenticator` can run its refresh in the caller's trace (ADR-046).
+
+No binary change: 0.8.0 consumers link unchanged.
+
 ## 0.8.0 (2026-11-07)
 
 **Added**

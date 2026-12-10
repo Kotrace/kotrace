@@ -50,3 +50,12 @@ class TracingCallFactory(
 
 /** The default [TracingCallFactory] span name: `http <METHOD>`, with no path or query (ADR-021). */
 private fun defaultHttpSpanName(request: Request): String = "http ${request.method}"
+
+/**
+ * The trace context [TracingCallFactory] captured when this request's call was made, or null when it captured none
+ * (no factory, or nothing to consume a span). For code OkHttp runs for the call off the flow's coroutine: an
+ * `Authenticator` starts its refresh in `response.request.traceHandoff()?.asCoroutineContext()`, so the refresh is
+ * a child of the caller's span and reaches the caller's report (ADR-046). Read-only: the tag key stays internal.
+ */
+@NonSuspendTracingBridge
+fun Request.traceHandoff(): TraceHandoff? = tag(HttpTrace::class.java)?.handoff

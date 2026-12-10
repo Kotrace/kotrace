@@ -1,8 +1,10 @@
 package dev.kotrace.bridge
 
 import dev.kotrace.Kotrace
+import dev.kotrace.ScopeContext
 import dev.kotrace.Span
 import dev.kotrace.SpanCollector
+import dev.kotrace.SpanContext
 import dev.kotrace.TraceConfig
 import dev.kotrace.adapter.LiveAdapter
 import dev.kotrace.adapter.TracePolicy
@@ -15,6 +17,8 @@ import dev.kotrace.event.TraceRecord
 import dev.kotrace.event.log
 import dev.kotrace.span
 import dev.kotrace.withScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -25,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.concurrent.thread
 
 /**
@@ -162,5 +167,53 @@ class TraceHandoffTest {
 
         assertEquals("session-1", defaulted.scopeId)
         assertNull("an explicit argument is taken as given", unscoped.scopeId)
+    }
+
+    @Test fun `asCoroutineContext starts a coroutine on another dispatcher in the captured trace`() = runTest {
+        val collector = SpanCollector()
+        val config = TraceConfig(emptyList())
+        var parent: Span? = null
+        val handoff = withContext(collector + config) {
+            withScope("journey-1") {
+                span("caller") {
+                    parent = currentSpan()
+                    TraceHandoff.captureOrNull()!!
+                }
+            }
+        }
+
+        val (child, seenConfig) = onPlainThread {
+            runBlocking(Dispatchers.Default + handoff.asCoroutineContext()) {
+                span("refresh") { currentSpan()!! to currentThreadConfig() }
+            }
+        }
+
+        assertEquals(parent!!.traceId, child.traceId)
+        assertEquals(parent!!.spanId, child.parentId)
+        assertEquals("journey-1", child.scopeId)
+        assertTrue("registered into the captured collector", collector.spans.any { it === child })
+        assertTrue("the flow's configuration override applies", seenConfig === config)
+    }
+
+    @Test fun `asCoroutineContext holds only the parts that were captured`() {
+        Kotrace.install(listOf(CollectingLive()))
+
+        val handoff = onPlainThread { TraceHandoff.captureOrNull()!! }
+
+        assertEquals(EmptyCoroutineContext, handoff.asCoroutineContext())
+    }
+
+    @Test fun `asCoroutineContext carries the ambient scope only, so the fallback resolves when a span opens`() = runTest {
+        var session = "session-1"
+        Kotrace.install(emptyList(), fallbackScopeId = { session })
+        val handoff = withContext(SpanCollector()) { span("caller") { TraceHandoff.captureOrNull()!! } }
+        session = "session-2"
+
+        val context = handoff.asCoroutineContext()
+        val child = onPlainThread { runBlocking(context) { span("refresh") { currentSpan()!! } } }
+
+        assertNull("never carried as if it were ambient", context[ScopeContext])
+        assertNotNull(context[SpanContext])
+        assertEquals("resolved when the span opens", "session-2", child.scopeId)
     }
 }

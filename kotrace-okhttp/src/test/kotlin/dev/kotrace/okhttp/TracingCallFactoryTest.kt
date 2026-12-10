@@ -2,6 +2,9 @@ package dev.kotrace.okhttp
 
 import dev.kotrace.Kotrace
 import dev.kotrace.SpanCollector
+import dev.kotrace.bridge.NonSuspendTracingBridge
+import dev.kotrace.currentSpan
+import dev.kotrace.event.emitNamed
 import dev.kotrace.TraceConfig
 import dev.kotrace.adapter.FaultHook
 import dev.kotrace.adapter.FaultPhase
@@ -180,5 +183,59 @@ class TracingCallFactoryTest {
         TracingCallFactory(delegate).newCall(Request.Builder().url("https://x.example.com").build())
 
         assertNotNull("the installed live adapter would consume a root http span", sent.captured.tag(HttpTrace::class.java))
+    }
+
+    @OptIn(NonSuspendTracingBridge::class)
+    @Test
+    fun `a call made in a span exposes the captured handoff on its request`() = runTest {
+        val (delegate, sent) = capturingDelegate()
+        val collector = SpanCollector()
+
+        val caller = withContext(collector) {
+            span("AccountRepository.fetch") {
+                TracingCallFactory(delegate).newCall(Request.Builder().url("https://graph.example.com/me").build())
+                currentSpan()
+            }
+        }
+
+        val handoff = requireNotNull(sent.captured.traceHandoff()) { "the request exposes its handoff" }
+        assertTrue(handoff.parent === caller)
+        assertTrue(handoff.collector === collector)
+    }
+
+    @OptIn(NonSuspendTracingBridge::class)
+    @Test
+    fun `a call with nothing to consume a span, or not made through the factory, exposes no handoff`() {
+        val (delegate, sent) = capturingDelegate()
+        val request = Request.Builder().url("https://graph.example.com/me").build()
+
+        TracingCallFactory(delegate).newCall(request)
+
+        assertNull(sent.captured.traceHandoff())
+        assertNull(request.traceHandoff())
+    }
+
+    @OptIn(NonSuspendTracingBridge::class)
+    @Test
+    fun `a call made inside a live fan-out exposes no handoff`() = runTest {
+        val (delegate, sent) = capturingDelegate()
+        val factory = TracingCallFactory(delegate)
+        val uploads = mutableListOf<Request>()
+        Kotrace.install(
+            listOf(
+                object : LiveAdapter {
+                    override val policy = object : TracePolicy {}
+                    override fun onLive(record: TraceRecord) {
+                        factory.newCall(Request.Builder().url("https://collector.example.com/v1/logs").build())
+                        uploads += sent.captured
+                    }
+                },
+            ),
+        )
+
+        withContext(SpanCollector()) { span("AccountRepository.fetch") { emitNamed("fetch_started") } }
+
+        assertTrue("the adapter uploaded", uploads.isNotEmpty())
+        assertTrue("a sink's own upload never joins the trace it is sending", uploads.all { it.traceHandoff() == null })
     }
 }

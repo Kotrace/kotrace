@@ -352,6 +352,22 @@ route template yourself:
 val calls = TracingCallFactory(http, spanName = { req -> "http ${req.method} ${routeTemplateOf(req)}" })  // e.g. /users/{id}
 ```
 
+**Work OkHttp runs for a call.** An `Authenticator` (or another OkHttp callback) runs on OkHttp's thread, outside
+the caller's coroutine. `request.traceHandoff()` is the context the factory captured for the call, and
+`asCoroutineContext()` starts a coroutine in it, so a token refresh is a child of the caller's span and reaches its
+report (ADR-046). Both are opt-in `@NonSuspendTracingBridge`; a call with no captured context returns null:
+
+<!-- snippet: okhttp-authenticator -->
+```kotlin
+val refreshing = http.newBuilder()
+    .authenticator { _, response ->
+        val trace = response.request.traceHandoff()?.asCoroutineContext() ?: EmptyCoroutineContext
+        val token = runBlocking(Dispatchers.IO + trace) { span("token_refresh") { refreshToken() } }
+        response.request.newBuilder().header("Authorization", "Bearer $token").build()
+    }
+    .build()
+```
+
 **Body logging.** `TracingInterceptor(Level.BODY, bodyLimit = 8 * 1024)` logs request/response bodies as
 `sensitive` events (debug builds only). It is bounded and never changes the transport (ADR-024). A request body
 larger than `bodyLimit` is not written at all, and a smaller or streamed one only up to `bodyLimit + 1` bytes

@@ -272,6 +272,7 @@ public final class dev/kotrace/bridge/StartSpanKt {
 
 public final class dev/kotrace/bridge/TraceHandoff {
 	public static final field Companion Ldev/kotrace/bridge/TraceHandoff$Companion;
+	public final fun asCoroutineContext ()Lkotlin/coroutines/CoroutineContext;
 	public final fun getCollector ()Ldev/kotrace/SpanCollector;
 	public final fun getParent ()Ldev/kotrace/Span;
 	public final fun getScopeId ()Ljava/lang/String;

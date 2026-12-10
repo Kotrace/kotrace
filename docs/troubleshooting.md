@@ -108,5 +108,9 @@ timeline, reports it twice.
   that carries the span to Room's thread; Room 2.6 runs a suspend read outside the caller's coroutine. Pass it as
   `.tracing(queryExecutor = …)` instead (ADR-043). If no SQL is logged at all, a `setQueryCallback` after
   `.tracing()` replaced kotrace's callback, or the policy refuses `sensitive` events.
+- **A span opened in an OkHttp `Authenticator` starts its own trace.** OkHttp runs it on its own thread, outside
+  the caller's coroutine, and `runBlocking` starts with no trace context. Start it in
+  `response.request.traceHandoff()?.asCoroutineContext()` (ADR-046); a call not made through `TracingCallFactory`
+  has no handoff.
 - **A record has a `scope_id` but no `trace_id`.** It was emitted outside any span, inside a `withScope` or under the
   installed fallback scope (ADR-010/038).
