@@ -21,8 +21,8 @@ rule. Behavior is tabulated in [docs/outcome-matrix.md](docs/outcome-matrix.md),
 | Reentrancy from a sink | 025 | ARCHITECTURE §11, `LiveAdapter.onLive` KDoc |
 | Event cap and hot-path cost | 029 → 033 | ARCHITECTURE §2 |
 | Cross-trace links | 009 (042 rejected) | ARCHITECTURE § Vocabulary, `TraceLink` KDoc |
-| Span-less emits and scopes | 010 → 038 | README § Span-less emits & scopes |
-| Install and configuration | 011, 033, 037, 038 | README § Where to start |
+| Span-less emits and scopes | 010 → 038 (047 accepted, not implemented) | README § Span-less emits & scopes |
+| Install and configuration | 011, 033, 037, 038 (047 accepted, not implemented) | README § Where to start |
 | OkHttp and Room integrations | 021 → 023 → 024 → 035 → 043 | ARCHITECTURE §7 |
 | API, packaging and documentation | 007 → 030, 027, 028, 031 | AGENTS.md, README § Coordinates |
 
@@ -76,3 +76,4 @@ rule. Behavior is tabulated in [docs/outcome-matrix.md](docs/outcome-matrix.md),
 | [044](decisions/adr-044-span-records-in-the-report.md) | A report carries one `SpanRecord` per span (identity, start, end, `SpanStatus`; no traits, events or throwable), before its events, behind `TracePolicy.acceptsSpanRecords` (default `false`), report-only, status and end frozen at report entry; `SpanStatus.CANCELLED` for a genuine cancellation (amends 022); `toJson` span line with `duration_nanos`, no timestamp | Accepted | 2026-11-01 |
 | [045](decisions/adr-045-attach-exception-from-any-span.md) | `attachException(cause)` attaches a trace-level failure from any span: held on the collector, unique by identity (the first registered owner wins), owner within the current collector, bounded at 100 with `kotrace.attached_dropped`, report-only, a no-op without a collector; `ExceptionOrigin.ATTACHED` stamps it and `TraceOutcome.attached`, so a sink routes it apart from the verdict; amends 012, 019, 040 | Accepted | 2026-11-07 |
 | [046](decisions/adr-046-handoff-resumes-as-coroutine-context.md) | `TraceHandoff.asCoroutineContext()` resumes a captured handoff as coroutine context elements (span, collector, configuration override, ambient scope), so a coroutine on any dispatcher joins the flow's trace; `Request.traceHandoff()` exposes the handoff `TracingCallFactory` tagged, read-only, with the capture rules unchanged (none inside a live fan-out); for an OkHttp `Authenticator` (extends 023) | Accepted | 2026-12-10 |
+| [047](decisions/adr-047-trace-context-without-a-thread-mirror.md) | For targets with no `ThreadContextElement`: a span keeps the `TraceConfig` override it opened under, and its emits use it on every target, the JVM included; the `currentThread*` readers and the non-suspend bridge are JVM-only; `withMirroredContext { }` gives a span-less emit its scope and override; amends 010 | Accepted (not implemented) | 2026-12-23 |
