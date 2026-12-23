@@ -4,6 +4,34 @@ What changed in each release, and what a consumer must do to upgrade. Every chan
 in [DECISIONS.md](DECISIONS.md). A binary-breaking change bumps the version and gets an entry here in the same commit
 (AGENTS.md § Build And Test).
 
+## 0.10.0 (unreleased)
+
+**Added**
+
+- `withMirroredContext { }`: runs a non-suspend block with the coroutine's span, collector, configuration override and
+  scope mirrored onto the thread. On the JVM and Android a coroutine's thread already mirrors them; it is for code meant
+  to be shared with a target that does not (ADR-047).
+
+**Changed**
+
+- A span keeps the per-flow `TraceConfig` override it opened under, and every event on it goes there (ADR-047). An event
+  used to go to the override of whichever thread emitted it.
+
+**Upgrading from 0.9.** No binary or source change: 0.9.0 consumers link unchanged. Five behaviors move, only for a flow
+that overlays a `TraceConfig`:
+
+- **Behaviour.** An event on a span that was already open when a configuration was overlaid goes to the span's own
+  adapters, not the overlay's. Spans opened under the overlay use the overlay, as before. If the overlay was there to
+  restrict where data goes, move that rule into the outer adapters' `TracePolicy`: opening a span inside the overlay
+  moves its live records only, since the root's report still carries the whole tree to the root's adapters.
+- **Behaviour.** An event on a span from a thread no coroutine runs on (an executor, a library callback) goes to the
+  flow's adapters, not the installed ones.
+- **Behaviour.** `startSpan` on such a thread takes its parent's override, and its event cap, when the thread has none.
+- **Behaviour.** A `Span` built with its constructor keeps the override of the thread that built it. Build it inside the
+  overlay whose adapters should receive its events.
+- **Behaviour.** A manual `reportTrace` from such a thread goes to the override the collector's first span opened under,
+  not to the installed adapters.
+
 ## 0.9.0 (2026-12-10)
 
 **Added**

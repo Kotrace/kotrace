@@ -40,6 +40,17 @@ Two tools answer most questions:
     or copy faults (`REPORT`, `report.attach` or `report.attach_registry`).
 11. **The process died before the trace ended.** The tree lives in memory; nothing reports it (backlog D02).
 
+## A record reaches the wrong adapters
+
+1. **A `TraceConfig` was overlaid inside an open span.** It applies to the spans opened under it. The open span keeps the
+   configuration it opened under, and so do its events (ADR-047). Open a span inside the overlay, or overlay before
+   opening the outer one.
+2. **It arrived in the report, from a span opened under an overlay.** The root's report carries the whole tree to the
+   root's adapters, and the overlay's report adapters receive none. An overlay hides nothing from the outer adapters:
+   refuse the record in their `TracePolicy`.
+3. **It was a span-less emit from a thread no coroutine runs on.** It has no override to read and goes to the installed
+   configuration. Emit on the span instead, which holds its override on any thread.
+
 ## The same exception is recorded twice
 
 An identity registered through `attachException` is unique within its collector, but the `attached` argument keeps

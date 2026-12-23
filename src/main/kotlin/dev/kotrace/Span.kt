@@ -42,18 +42,35 @@ enum class SpanStatus { OK, ERROR, CANCELLED }
  * and bounded at [maxEvents]: past that the oldest breadcrumbs are discarded ([droppedEvents]), an exception only
  * once nothing else is left. [maxEvents] is fixed when the span opens, from [TraceConfig.maxEventsPerSpan]
  * (ADR-033), and is at least 1.
+ *
+ * [configOverride] is the per-flow [TraceConfig] the span opened under, or null for none. Every emit on the span goes
+ * to it, else to the installed configuration, whatever thread emits and whatever is overlaid later (ADR-047). A span
+ * built with the public constructor takes the one mirrored onto the constructing thread ([currentThreadConfig]).
  */
-class Span(
+class Span internal constructor(
     val traceId: String,
     val spanId: String,
     val parentId: String?,
     val name: String,
     val startNanos: Long,
-    traits: Map<String, String> = emptyMap(),
-    links: List<TraceLink> = emptyList(),
-    val scopeId: String? = null,
-    val maxEvents: Int = MAX_EVENTS,
+    traits: Map<String, String>,
+    links: List<TraceLink>,
+    val scopeId: String?,
+    val maxEvents: Int,
+    internal val configOverride: TraceConfig?,
 ) {
+    constructor(
+        traceId: String,
+        spanId: String,
+        parentId: String?,
+        name: String,
+        startNanos: Long,
+        traits: Map<String, String> = emptyMap(),
+        links: List<TraceLink> = emptyList(),
+        scopeId: String? = null,
+        maxEvents: Int = MAX_EVENTS,
+    ) : this(traceId, spanId, parentId, name, startNanos, traits, links, scopeId, maxEvents, currentThreadConfig())
+
     init {
         require(maxEvents >= 1) { "maxEvents must be at least 1, was $maxEvents" }
     }

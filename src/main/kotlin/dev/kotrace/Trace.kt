@@ -24,6 +24,9 @@ import kotlinx.coroutines.withContext
  * stamp a value known only later with [Span.putAttribute]. Both hold static symbols only (ADR-001/032). [links]
  * point at other traces ([TraceLink], ADR-009) and belong to this span only.
  *
+ * **Where its events go.** The span keeps the per-flow [TraceConfig] override it opens under, and every event on it goes
+ * there, else to the installed configuration, from any thread (ADR-047).
+ *
  * **Returned failures.** [returnVerdictClassifier] defaults to [Kotrace.returnVerdictClassifier] and runs on every
  * span, turning a returned failure value into ERROR (ADR-018/020). A [ReturnVerdict.Failure] with a throwable also
  * records it: pass the stable one the value carries, so the climb dedups to one birthplace. With a null throwable it
@@ -254,11 +257,13 @@ private suspend fun <T> executeSpan(
     returnVerdictClassifier: ReturnVerdictClassifier<T>,
     block: suspend () -> T,
 ): SpanExit<T> {
+    // The thread's override covers a runBlocking nested in the flow: its own context starts empty (ADR-047).
+    val configOverride = currentCoroutineContext()[TraceConfig] ?: currentThreadConfig()
     // A fault opening the span is kotrace's, never the traced code's (ADR-034): it goes to the FaultHook and the block
     // runs untraced, unclassified. Spans the block opens then parent under this span's parent, or become roots of the
     // collector.
     val opened = runIsolated(FaultPhase.SPAN_OPEN, "span.open", recover = { null }) {
-        createSpan(parent, name, traits, links, attributes, scopeId).also { collector?.add(it) }
+        createSpan(parent, name, traits, configOverride, links, attributes, scopeId).also { collector?.add(it) }
     }
     if (opened == null) {
         return try {

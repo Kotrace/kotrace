@@ -225,7 +225,10 @@ These are **four separate boundaries**, decoupled on purpose: a span can have a 
 collector (untraced-but-identified); the configuration is orthogonal to both. Why a `ThreadContextElement` and not
 a bare `ThreadLocal`: a coroutine resumes on different threads, so the mirror must be re-established on every
 resume and restored on the way out; that is exactly the `updateThreadContext`/`restoreThreadContext`
-contract, which all four delegate to one internal `ThreadMirror`. `AbstractCoroutineContextElement` supplies
+contract, which all four delegate to one internal `ThreadMirror`. That contract exists in coroutines for the JVM only,
+so what must work elsewhere does not depend on it: `span` reads the coroutine context, a span holds its own
+configuration override, and `withMirroredContext { }` mirrors the coroutine's four elements for one non-suspend block
+(ADR-047). `AbstractCoroutineContextElement` supplies
 only the `key` plumbing; it could be handwritten.
 
 ### `SpanCollector` is per-trace and ephemeral
@@ -251,10 +254,9 @@ refused identities are not retained. Reporting does not drain the registry or re
 
 **The one process-global** (ADR-010). Per-*flow* state (the collector, the current span, the scope) is
 context-scoped and pure. **Configuration is not per-flow**: which sinks and policies a consumer runs is static and
-process-wide, so it lives in `Kotrace`, the install-once fan-out configuration. Every fan-out path reads the
-`TraceConfig` on its context first and falls back to the installed one, so the global is the default and a
+process-wide, so it lives in `Kotrace`, the install-once fan-out configuration. The global is the default, and a
 per-flow `TraceConfig` on the context (`withContext(collector + TraceConfig(...))`) is an **override** for that
-flow.
+flow, which each span keeps from the moment it opens (§4, ADR-047).
 This is what lets a **span-less emit** and a non-suspend root fan out with no coroutine to carry adapters.
 `Kotrace.install(...)` publishes the configuration once at startup through an `AtomicReference` (safe publication);
 it is read-only after, and a second installation is a hard error (fail-closed, no silent replace). The library's
@@ -438,12 +440,22 @@ one-trace `SpanCollector` (§3) keeps that bounded.
 
 `TraceConfig(adapters)` is an immutable object holding the consumer's sinks. `liveAdapters`/`reportAdapters`
 are partitioned once at construction, so the hot path reads a precomputed list. **Which configuration a path uses**
-is resolved once, at the fan-out site (ADR-010): a per-flow context override if one is in scope, else the
-process-wide `Kotrace` configuration (§3). Configuration is
-static, process-wide data, so its home is the install-once global; only per-flow state (the collector, the
-current span, the scope) is genuinely contextual. That one resolution feeds **every** path identically
-(span and span-less, live and report, suspend and non-suspend), so they differ only in the coroutine
-mechanism that locates the flow, never in which adapters see a record. There is **no capture gate** (ADR-002):
+is resolved once, at the fan-out site (ADR-010): a per-flow override if there is one, else the process-wide `Kotrace`
+configuration (§3). What locates the override depends on what is emitted (ADR-047):
+
+| Fan-out | Override |
+|---|---|
+| an event on a span | the one the span **opened under**, whatever thread emits and whatever was overlaid since |
+| a span-less emit | the thread's |
+| `reportTrace` | the thread's, else the one the collector's first span opened under |
+
+A span opens under the override in its coroutine's context, else the thread's (a `runBlocking` nested in the flow has an
+empty context of its own); `startSpan` takes the thread's, else its parent's. So an overlay made inside an open span
+governs the spans opened under it and never that span. It is no privacy boundary: the auto-root's report carries the
+whole tree to the root's adapters, whose policies decide what they see.
+
+Configuration is static, process-wide data, so its home is the install-once global; only per-flow state (the collector,
+the current span, the scope) is genuinely contextual. There is **no capture gate** (ADR-002):
 the event verbs store unconditionally and filtering happens once, per adapter, at fan-out (`policy.accepts`
 in `emit` live, `viewOf` at report). Registering a DEBUG-wanting adapter is still the only step needed to
 surface DEBUG: it decides delivery, not storage. A rejected event never resolves its lazy message: `emit`
@@ -512,7 +524,7 @@ pure-JVM consumer drags neither:
   thread** (where `currentThreadSpan()`/`currentThreadCollector()`/`currentThreadConfig()` still resolve) as a
   `TraceHandoff` and tags it on the request; `TracingInterceptor` reads the tag **on OkHttp's thread**, opens the
   HTTP span **per execution** from it (a clone or retry gets its own span), writes `traceparent`, and reflects
-  status/body back while emitting under the flow's captured configuration override (ADR-023). The split exists because
+  status/body back to the flow's adapters, opening the span under the captured configuration override (ADR-023/047). The split exists because
   the interceptor cannot see the coroutine context; the tag is the bridge, and it carries the whole context, not
   only the parent span. `Request.traceHandoff()` exposes that capture read-only, so work OkHttp runs for the call off
   the coroutine (an `Authenticator`) starts a coroutine in `TraceHandoff.asCoroutineContext()` and joins the caller's
@@ -658,6 +670,8 @@ The rules below hold everywhere; the decisions that set them are cited. When one
   (ADR-039).
 - **`acceptsSpan` reads `traits` only**, which are fixed when the span opens, so a filter never races a late
   `putAttribute` (ADR-001/032).
+- **A span's events go to one configuration for its whole life:** the per-flow override it opened under, else the
+  installed one, on any thread (ADR-047).
 - **Memory is bounded per span and per collector.** A span keeps at most `maxEventsPerSpan` events, dropping the
   oldest named event first, else the oldest log, an exception only when nothing else is left (ADR-029/033). A
   collector holds at most 100 attached failures and 100 identities; refused identities are not retained (ADR-045).
@@ -674,6 +688,7 @@ The rules below hold everywhere; the decisions that set them are cited. When one
 | A live record has no `origin` | a live sink cannot tell `addException` from a thrown failure without its own marker attribute | ADR-019/040 |
 | `acceptsExplicitException = false` drops **every** `EXPLICIT` record from that adapter's report | an `addException` call the adapter did not ship live (one without its marker) is lost to it; only a single facade that marks every call makes the setting safe | ADR-040 |
 | `addException(e)` and a thrown `e` are separate lineages | reporting and rethrowing the same throwable gives two records | ADR-041 (rejected) |
+| A `TraceConfig` overlaid inside a trace moves live records only | the root's report still carries the overlaid spans to the root's adapters, and the overlay's receive no report; restrict an adapter with its policy | ADR-047 |
 | Links belong to the span that declares them | children, the parent and span-less records carry none | ADR-009, ADR-042 (rejected) |
 | A live record snapshots the span's attributes | a value `putAttribute` stamps later reaches the report only | ADR-001/032 |
 | The report is delivered for every status | each sink gates on `status` itself | ADR-013 |

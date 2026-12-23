@@ -41,11 +41,12 @@ internal fun <T> withMirroredConfig(config: TraceConfig?, block: () -> T): T {
 }
 
 /**
- * The configuration every fan-out uses: the per-flow override, else the process-wide [Kotrace] configuration (ADR-010).
- * Null when neither exists, which throws instead once [Kotrace.strictWhenNotInstalled] is armed (ADR-011).
+ * The configuration every fan-out uses: the per-flow [override], else the process-wide [Kotrace] configuration
+ * (ADR-010). An emit on a span passes the span's own ([Span.configOverride], ADR-047). Null when neither exists, which
+ * throws instead once [Kotrace.strictWhenNotInstalled] is armed (ADR-011).
  */
-internal fun resolvedThreadConfig(): TraceConfig? =
-    (currentThreadConfig() ?: Kotrace.defaultConfig())
+internal fun resolvedConfig(override: TraceConfig?): TraceConfig? =
+    (override ?: Kotrace.defaultConfig())
         ?: if (Kotrace.isStrictWhenNotInstalled()) {
             throw StrictNotInstalledException(
                 "kotrace: an emit resolved no fan-out configuration while strict-not-installed is armed (ADR-011). " +
@@ -56,6 +57,9 @@ internal fun resolvedThreadConfig(): TraceConfig? =
             null
         }
 
+/** [resolvedConfig] with this thread's override, for a fan-out that belongs to no span. */
+internal fun resolvedThreadConfig(): TraceConfig? = resolvedConfig(currentThreadConfig())
+
 /**
  * The strict-not-installed failure (ADR-011): the one fault of kotrace's own that is meant to reach the traced code,
  * so a debug build sees a missing install. Its own type lets [span] tell it apart from any other fault, which it
@@ -64,17 +68,22 @@ internal fun resolvedThreadConfig(): TraceConfig? =
 internal class StrictNotInstalledException(message: String) : IllegalStateException(message)
 
 /**
- * The [TraceConfig.maxEventsPerSpan] a span opening now takes: the per-flow override's, else the installed one's,
- * else [Span.MAX_EVENTS]. Unlike [resolvedThreadConfig] it never forces the [Kotrace.install] provider and never
+ * The [TraceConfig.maxEventsPerSpan] a span opening under [override] takes: the override's, else the installed one's,
+ * else [Span.MAX_EVENTS]. Unlike [resolvedConfig] it never forces the [Kotrace.install] provider and never
  * trips the strict latch: opening a span is not a fan-out.
  */
-internal fun resolvedMaxEventsPerSpan(): Int =
-    currentThreadConfig()?.maxEventsPerSpan ?: Kotrace.maxEventsPerSpan() ?: Span.MAX_EVENTS
+internal fun resolvedMaxEventsPerSpan(override: TraceConfig?): Int =
+    override?.maxEventsPerSpan ?: Kotrace.maxEventsPerSpan() ?: Span.MAX_EVENTS
 
 /**
  * An immutable fan-out configuration: the consumer's [adapters]. It is either the process-wide default
  * ([Kotrace.install]) or a **per-flow override** in the `CoroutineContext`, which wins for its flow (ADR-010).
  * Overlay one only when a flow needs different sinks.
+ *
+ * **An overlay applies to the spans opened under it** (ADR-047). A span keeps the override it opened under, so one
+ * overlaid inside an open span changes nothing for that span's own events. Nor does it hide the new spans from the
+ * outer adapters: the auto-root's report walks the whole tree and goes to the configuration the root opened under. What
+ * an adapter must not see is the business of its [TracePolicy].
  *
  * [maxEventsPerSpan] bounds each span's timeline, not the trace's (ADR-029/033): a trace of ten spans can hold ten
  * times as many events. A span reads it once, when it opens, so a configuration overlaid later never changes the

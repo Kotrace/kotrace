@@ -414,9 +414,10 @@ class ConcurrencyHarness(
     private fun runSharedSpan(workerCount: Int, eventsPerWorker: Int, maxEvents: Int): Long {
         val adapter = CountingLiveAdapter(AcceptAllPolicy)
         val config = TraceConfig(listOf(adapter))
-        val root = freshSpan(maxEvents)
         return runBlocking(dispatcher) {
             withContext(config) {
+                // Built under the configuration: a span keeps the one it opened under (ADR-047).
+                val root = freshSpan(maxEvents)
                 coroutineScope {
                     List(workerCount) { worker ->
                         async {
@@ -424,6 +425,7 @@ class ConcurrencyHarness(
                         }
                     }.awaitAll()
                 }
+                check(adapter.count() == workerCount.toLong() * eventsPerWorker) { "the adapter missed events" }
                 lastDropped = root.droppedEvents
                 root.events.size.toLong() + root.droppedEvents + adapter.count() + adapter.checksum()
             }

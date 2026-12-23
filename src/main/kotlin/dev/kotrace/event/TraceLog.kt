@@ -2,7 +2,7 @@ package dev.kotrace.event
 
 import dev.kotrace.Span
 import dev.kotrace.TraceLink
-import dev.kotrace.resolvedThreadConfig
+import dev.kotrace.resolvedConfig
 
 /**
  * A breadcrumb on a span: [message] plus [attributes]. Severity, if any, is an attribute the consumer sets and
@@ -49,5 +49,5 @@ data class LogRecord(
  * `currentThreadSpan()`.
  */
 fun Span.log(attributes: Map<String, String> = emptyMap(), sensitive: Boolean = false, message: () -> String) {
-    emit(LogEvent(attributes, message, System.nanoTime(), sensitive), resolvedThreadConfig())
+    emit(LogEvent(attributes, message, System.nanoTime(), sensitive), resolvedConfig(configOverride))
 }

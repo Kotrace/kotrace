@@ -6,18 +6,15 @@ import dev.kotrace.Span
 import dev.kotrace.SpanCollector
 import dev.kotrace.SpanContext
 import dev.kotrace.TraceConfig
-import dev.kotrace.collectorMirror
-import dev.kotrace.configMirror
 import dev.kotrace.adapter.FaultPhase
 import dev.kotrace.currentThreadCollector
 import dev.kotrace.currentThreadConfig
 import dev.kotrace.currentThreadScopeId
 import dev.kotrace.currentThreadSpan
 import dev.kotrace.internal.liveFanOutRunning
+import dev.kotrace.mirroringContext
 import dev.kotrace.resolveScopeId
 import dev.kotrace.resolvedThreadConfig
-import dev.kotrace.scopeMirror
-import dev.kotrace.spanMirror
 import dev.kotrace.withMirroredConfig
 import dev.kotrace.withScope
 import kotlin.coroutines.CoroutineContext
@@ -65,11 +62,7 @@ class TraceHandoff private constructor(
      * where no scope is ambient. For code a bridge does not write, which reads the mirrors itself.
      */
     fun <T> withCapturedContext(block: () -> T): T =
-        spanMirror.mirroring(parent) {
-            collectorMirror.mirroring(collector) {
-                configMirror.mirroring(config) { scopeMirror.mirroring(ambientScopeId, block) }
-            }
-        }
+        mirroringContext(parent, collector, config, ambientScopeId, block)
 
     /**
      * The captured context as coroutine context elements: [SpanContext] for [parent], [collector], the captured

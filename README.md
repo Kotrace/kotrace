@@ -61,8 +61,9 @@ contract, so an OpenTelemetry upgrade later is additive.
 - `Kotrace.install(adapters)` / `Kotrace.install { … }`: the **process-wide fan-out configuration** (ADR-010),
   installed once at startup (read-only after; a second installation throws; the provider overload resolves lazily
   on first fan-out, dependency-injection-friendly), with the process-wide `returnVerdictClassifier`, the
-  per-span event cap (`maxEventsPerSpan`, ADR-033) and the fallback scope (`fallbackScopeId`, ADR-038). Every path reads the `TraceConfig` on its context first and
-  falls back to the installed one, so a per-flow `TraceConfig` **overrides** the global for that flow, while
+  per-span event cap (`maxEventsPerSpan`, ADR-033) and the fallback scope (`fallbackScopeId`, ADR-038). A per-flow
+  `TraceConfig` on the context **overrides** the global for that flow: a span keeps the override it opened under, and
+  its events go there from any thread, else to the installed configuration (ADR-047), while
   span-less emits and non-suspend entrypoints (which carry no context) still reach the adapters. Report needs a
   `SpanCollector`: a top-level suspend `span { }` **auto-roots** one and reports at its outcome (ADR-013), so
   the report boundary is implicit; a flow that only ever performs span-less emission (no top-level `span`) stays
@@ -173,6 +174,11 @@ support. A newer version in your build wins through normal dependency resolution
 
 **Upgrading.** [CHANGELOG.md](CHANGELOG.md) lists each release's changes and what to migrate: read it before
 bumping the version.
+
+**Upgrading from 0.9.0 to 0.10.0.** Only a flow that overlays a `TraceConfig` is affected (ADR-047). A span keeps the
+override it opened under: an event on it goes there from any thread, and an overlay made inside an open span applies only
+to the spans opened under it. An overlay does not keep data from the outer adapters, since the root's report carries the
+whole tree to them: restrict an adapter with its `TracePolicy`.
 
 **Upgrading from 0.7.0 to 0.8.0.** Handle `ExceptionOrigin.ATTACHED` in every exhaustive `when` and recompile:
 code compiled against 0.7.0 throws `NoWhenBranchMatchedException` on its first attached record. A check for
@@ -449,7 +455,12 @@ suspend fun handleJourney() = withScope("journey-42") {
 ```
 
 A flow that needs *different* sinks overlays a per-flow `TraceConfig` on its context
-(`withContext(collector + TraceConfig(...))`), which overrides the global for that flow.
+(`withContext(collector + TraceConfig(...))`), which overrides the global for that flow. It applies to the spans opened
+under it and to span-less emits, never to a span already open (ADR-047).
+
+Suspend code meant to be shared with a target other than the JVM wraps a span-less emit in
+`withMirroredContext { emitLog { … } }`, which puts the coroutine's scope and override on the thread for the block. On the
+JVM and Android they are already there.
 
 `install` is once per process. A test suite that installs per test resets between cases with
 `Kotrace.resetForTest()`, which is gated by `@KotraceTestApi` so production code cannot call it. Opt in for

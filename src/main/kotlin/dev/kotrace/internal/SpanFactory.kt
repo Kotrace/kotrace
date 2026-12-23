@@ -1,6 +1,7 @@
 package dev.kotrace.internal
 
 import dev.kotrace.Span
+import dev.kotrace.TraceConfig
 import dev.kotrace.TraceLink
 import dev.kotrace.resolvedMaxEventsPerSpan
 import java.security.SecureRandom
@@ -8,13 +9,15 @@ import java.security.SecureRandom
 /**
  * Builds a span under [parent], or a new trace's root when it is null. Callers resolve [parent] themselves, so
  * this never reads ambient state. [links] belong to this span only, never inherited. [initialAttributes] are
- * stamped before the span is returned, so they ride every record from its first event. The span's cap is the
- * configuration's [dev.kotrace.TraceConfig.maxEventsPerSpan] at this moment (ADR-033).
+ * stamped before the span is returned, so they ride every record from its first event. The span keeps [configOverride],
+ * the per-flow override it opens under, for its emits (ADR-047), and takes its cap from it, else from the installed
+ * configuration (ADR-033).
  */
 internal fun createSpan(
     parent: Span?,
     name: String,
     traits: Map<String, String>,
+    configOverride: TraceConfig?,
     links: List<TraceLink> = emptyList(),
     initialAttributes: Map<String, String> = emptyMap(),
     scopeId: String? = null,
@@ -27,7 +30,8 @@ internal fun createSpan(
     traits = traits,
     links = links,
     scopeId = scopeId,
-    maxEvents = resolvedMaxEventsPerSpan(),
+    maxEvents = resolvedMaxEventsPerSpan(configOverride),
+    configOverride = configOverride,
 ).also { opened -> initialAttributes.forEach { (key, value) -> opened.putAttribute(key, value) } }
 
 private val random = SecureRandom()

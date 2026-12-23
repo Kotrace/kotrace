@@ -4,9 +4,11 @@ import dev.kotrace.Kotrace
 import dev.kotrace.adapter.TraceAdapter
 import dev.kotrace.currentSpan
 import dev.kotrace.event.emitException
+import dev.kotrace.event.emitLog
 import dev.kotrace.event.emitNamed
 import dev.kotrace.event.log
 import dev.kotrace.span
+import dev.kotrace.withMirroredContext
 import dev.kotrace.withScope
 
 /**
@@ -37,6 +39,16 @@ internal object ScopeSamples {
             span("checkout") {
                 currentSpan()?.log(mapOf("level" to "INFO")) { "checkout started" }
             }
+        }
+    }
+
+    /**
+     * A span-less emit from suspend code meant for every target: the coroutine's scope and configuration override are
+     * mirrored onto the thread for the block, so the record carries `scope_id = "session-42"` wherever it runs.
+     */
+    suspend fun mirroredContextUsage() {
+        withScope("session-42") {
+            withMirroredContext { emitLog { "session resumed" } }
         }
     }
 

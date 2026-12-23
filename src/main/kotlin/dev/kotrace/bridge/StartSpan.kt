@@ -6,6 +6,7 @@ import dev.kotrace.SpanStatus
 import dev.kotrace.TraceLink
 import dev.kotrace.adapter.FaultPhase
 import dev.kotrace.currentThreadCollector
+import dev.kotrace.currentThreadConfig
 import dev.kotrace.currentThreadScopeId
 import dev.kotrace.currentThreadSpan
 import dev.kotrace.event.recordPropagatedException
@@ -28,6 +29,9 @@ import dev.kotrace.span
  * with no scope, without consulting the fallback. A [TraceHandoff]'s [TraceHandoff.scopeId] is already resolved at
  * capture, so passing it on keeps the scope the flow had there.
  *
+ * The span keeps this thread's [dev.kotrace.TraceConfig] override, else [parent]'s, so its events reach the flow's
+ * adapters from any thread (ADR-047).
+ *
  * Opt-in ([NonSuspendTracingBridge]): unlike [span] it does not install the span into the coroutine context, so a
  * nested suspend [span] misparents. Use it only where no coroutine frame exists.
  */
@@ -41,7 +45,8 @@ fun startSpan(
     collector: SpanCollector? = currentThreadCollector(),
     scopeId: String? = resolveScopeId(currentThreadScopeId(), FaultPhase.SPAN_OPEN),
 ): Span {
-    val opened = createSpan(parent, name, traits, links, attributes, scopeId)
+    val configOverride = currentThreadConfig() ?: parent?.configOverride
+    val opened = createSpan(parent, name, traits, configOverride, links, attributes, scopeId)
     collector?.add(opened)
     return opened
 }

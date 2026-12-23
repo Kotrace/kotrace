@@ -1,6 +1,23 @@
 package dev.kotrace
 
 /**
+ * Runs [block] with a whole trace context mirrored onto this thread, null for what the context lacks, then restores
+ * what the thread held. [scopeId] is the ambient [withScope] id, never the installed fallback's value.
+ */
+internal fun <T> mirroringContext(
+    span: Span?,
+    collector: SpanCollector?,
+    config: TraceConfig?,
+    scopeId: String?,
+    block: () -> T,
+): T =
+    spanMirror.mirroring(span) {
+        collectorMirror.mirroring(collector) {
+            configMirror.mirroring(config) { scopeMirror.mirroring(scopeId, block) }
+        }
+    }
+
+/**
  * The `ThreadLocal` mirror behind each context element ([SpanContext], [SpanCollector], [TraceConfig],
  * [ScopeContext]): what non-suspend code on a coroutine's thread reads. Each element's `updateThreadContext` is
  * [swap] and its `restoreThreadContext` is [restore], so the mirror contract is written once, here. A helper rather

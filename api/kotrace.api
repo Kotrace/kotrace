@@ -12,6 +12,10 @@ public final class dev/kotrace/Kotrace {
 public abstract interface annotation class dev/kotrace/KotraceTestApi : java/lang/annotation/Annotation {
 }
 
+public final class dev/kotrace/MirroredContextKt {
+	public static final fun withMirroredContext (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class dev/kotrace/ReturnVerdict {
 }
 

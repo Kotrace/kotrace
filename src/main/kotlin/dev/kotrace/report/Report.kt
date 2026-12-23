@@ -12,6 +12,7 @@ import dev.kotrace.adapter.TracePolicy
 import dev.kotrace.adapter.accepts
 import dev.kotrace.adapter.attributeView
 import dev.kotrace.bridge.runIsolated
+import dev.kotrace.currentThreadConfig
 import dev.kotrace.event.ExceptionEvent
 import dev.kotrace.event.ExceptionOrigin
 import dev.kotrace.event.LogEvent
@@ -20,12 +21,13 @@ import dev.kotrace.event.SpanEvent
 import dev.kotrace.event.TraceRecord
 import dev.kotrace.event.recordOf
 import dev.kotrace.event.spanRecordOf
-import dev.kotrace.resolvedThreadConfig
+import dev.kotrace.resolvedConfig
 import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * Fans the finished trace out to every [ReportAdapter] in the active [TraceConfig]. Each adapter receives a lazy
+ * Fans the finished trace out to every [ReportAdapter] in the active [TraceConfig]: the calling thread's override, else
+ * the one the collector's first span opened under, else the installed configuration (ADR-047). Each adapter receives a lazy
  * [Sequence] filtered by its own [TracePolicy], built from one shared walk of the tree. With no [TraceConfig] or no
  * [ReportAdapter] in scope this is a no-op.
  *
@@ -57,12 +59,17 @@ import java.util.IdentityHashMap
  * **Every root is reported** (ADR-026). A manual collector can hold several trees: two top-level `span {}` calls,
  * or spans whose parent it does not hold. Each is walked in start order into the one report, keeping its own
  * `trace_id` / `parent_id`; [attached] is keyed to the earliest root.
+ *
+ * **One report goes to one configuration,** even when the roots opened under different overrides (ADR-047). With no
+ * override on the calling thread, the first span to open decides for all of them: the other roots' adapters receive
+ * nothing, and if that span had no override the report goes to the installed configuration. To choose, call this
+ * inside `withContext(TraceConfig(…))`, or give each root its own collector.
  */
 fun SpanCollector.reportTrace(status: TraceStatus, attached: List<Throwable> = emptyList()) {
-    val config = resolvedThreadConfig()
+    val all = spans
+    val config = resolvedConfig(currentThreadConfig() ?: all.firstOrNull()?.configOverride)
     val adapters = config?.reportAdapters.orEmpty()
     if (adapters.isEmpty()) return
-    val all = spans
     if (all.isEmpty()) return
     // Fix the report's content now (ADR-019/029/044): an event appended later, by an adapter's own onReport or a late
     // bridge, must not enter it, and a span ending later stays open in it.

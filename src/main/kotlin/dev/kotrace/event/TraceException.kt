@@ -7,7 +7,7 @@ import dev.kotrace.TraceLink
 import dev.kotrace.UnredactedTraceRead
 import dev.kotrace.adapter.FaultPhase
 import dev.kotrace.bridge.runIsolated
-import dev.kotrace.resolvedThreadConfig
+import dev.kotrace.resolvedConfig
 import kotlinx.coroutines.currentCoroutineContext
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -128,7 +128,7 @@ data class ExceptionRecord(
  * [dev.kotrace.adapter.TracePolicy.acceptsExplicitException] to `false` (ADR-040).
  */
 fun Span.addException(cause: Throwable, attributes: Map<String, String> = emptyMap()) {
-    emit(ExceptionEvent(cause, System.nanoTime(), explicit = true), resolvedThreadConfig(), attributes)
+    emit(ExceptionEvent(cause, System.nanoTime(), explicit = true), resolvedConfig(configOverride), attributes)
 }
 
 /**
@@ -160,7 +160,7 @@ suspend fun attachException(cause: Throwable) {
  * failure shares a key and the report collapses it to its birthplace (ADR-015).
  */
 internal fun Span.recordPropagatedException(cause: Throwable) {
-    emit(ExceptionEvent(cause, System.nanoTime(), lineageKeyOf(cause)), resolvedThreadConfig())
+    emit(ExceptionEvent(cause, System.nanoTime(), lineageKeyOf(cause)), resolvedConfig(configOverride))
 }
 
 /**

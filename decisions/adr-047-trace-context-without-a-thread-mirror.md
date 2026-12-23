@@ -1,7 +1,8 @@
 # ADR-047: A span keeps the configuration it opened under; the thread mirror and its readers are JVM-only
 
 - **Date:** 2026-12-23
-- **Status:** Accepted (not implemented; targets 0.10.0 with the Kotlin Multiplatform port)
+- **Status:** Accepted (partly implemented: the configuration a span keeps and `withMirroredContext` are in 0.10.0;
+  the split into common and JVM source sets waits for the Kotlin Multiplatform port)
 - **Affects:**
   - every emit on a `Span`, and `reportTrace`, resolve their configuration from the span rather than from the
     thread alone;
@@ -47,7 +48,10 @@ still reaches the installed adapters instead of the flow's.
 ### A span keeps its configuration override
 
 - **A span captures the per-flow `TraceConfig` override once, when it opens,** as it does its event cap (ADR-033).
-  `span` reads it from the `CoroutineContext`. `startSpan` reads the thread's, else its parent's.
+  `span` reads it from the `CoroutineContext`, else from the thread; `startSpan` from the thread, else from its parent.
+  The thread matters to `span` in one case: a `runBlocking` nested in a flow starts with an empty context on a thread
+  that still mirrors the flow, and without it that span's events would leave the flow's adapters for the installed ones.
+  A span built with the public constructor takes the thread's.
 - **An emit on a span uses that span's override, else the installed configuration.** It does not consult the thread.
   The installed configuration is still resolved at the emit, so a lazy `install` provider runs no earlier than today
   and the strict-not-installed check (ADR-011) is unchanged.
@@ -83,6 +87,7 @@ still reaches the installed adapters instead of the flow's.
   ```
 
 - On the JVM it changes nothing for code already on the coroutine's thread, so common code can use it unconditionally.
+  What the coroutine lacks is mirrored as absent, so in a nested `runBlocking` the block does not see the outer flow.
 
 ## Evidence
 
@@ -125,7 +130,8 @@ concurrent spans there.
   1. An emit on a span already open when a `TraceConfig` was overlaid goes to the span's own adapters, not the
      overlay's. This also makes live and report agree for that span: the auto-root already reports under the
      configuration it opened in.
-  2. An emit on a span from a thread with no mirror reaches the flow's override instead of the installed adapters.
+  2. An emit on a span from a thread with no mirror reaches the flow's override instead of the installed adapters. So
+     does a `startSpan` there under a parent that has one, and a manual `reportTrace` there.
 - **A configuration overlaid inside a trace does not keep data from the outer adapters,** before this decision or after
   it. A span opened inside the overlay sends its live records to the overlay's adapters, but the auto-root's report
   walks the whole tree, that span included, and goes to the report adapters of the root's configuration. The overlay's
@@ -145,9 +151,8 @@ concurrent spans there.
   `SpanContext.kt` declares `currentSpan` as `expect` with no other top-level member, or the compiler reports a
   duplicate class. The files of the other three elements follow the same rule.
 - A span holds one more reference, to a configuration its flow already holds.
-- The index lists this ADR in the "Install and configuration" and "Span-less emits and scopes" chains as not
-  implemented. Until the code lands, the ADR before it in each chain states the current rule. `ARCHITECTURE.md`'s
-  context, configuration and §11 sections change with the code, not before.
+- **What waits for the port:** `ThreadMirrorElement`, the JVM-only readers and bridge, the file layout above, and the
+  warning about a bare `emit*` in the KDoc and the troubleshooting guide, which describes no target kotrace has yet.
 
 **Left to their own decisions:** the portable clock (D08), an exception's class name on the wire, the name and rule of
 `isJvmFatal` off the JVM, and the consumer baseline for native artifacts (ADR-027).

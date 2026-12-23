@@ -2,7 +2,7 @@ package dev.kotrace.event
 
 import dev.kotrace.Span
 import dev.kotrace.TraceLink
-import dev.kotrace.resolvedThreadConfig
+import dev.kotrace.resolvedConfig
 
 /**
  * A named occurrence on a span ([name] plus [attributes]), such as a product-analytics event; its meaning lives in
@@ -36,5 +36,5 @@ data class NamedRecord(
  * live-only: it is never part of a report.
  */
 fun Span.addNamed(name: String, attributes: Map<String, String> = emptyMap()) {
-    emit(NamedEvent(name, attributes, System.nanoTime()), resolvedThreadConfig())
+    emit(NamedEvent(name, attributes, System.nanoTime()), resolvedConfig(configOverride))
 }
