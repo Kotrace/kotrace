@@ -88,11 +88,10 @@ _None open._
   exporting links to a trace backend. **Likely shape:** an optional span id on `TraceLink`, set only when it is
   known; never a fabricated root span id.
 
-- **D08: no capture-time wall clock.** Every time kotrace records is `System.nanoTime()`, so an exporter converts
+- **D08: no capture-time wall clock.** Every time kotrace records is monotonic (`System.nanoTime()` on the JVM), so an exporter converts
   with an anchor taken at export (`unix ≈ wallNow - (nanoNow - atNanos)`): an approximation that drifts with the
-  monotonic clock and a device's clock changes. **Why now:** the core stays free of a clock contract until KMP needs
-  one. **Cost:** absolute span times in a backend are approximate. **Trigger to repay:** a backend needing accurate
-  absolute times, or the KMP port's time abstraction. **Likely shape:** a portable clock in the core, read once per
+  monotonic clock and a device's clock changes. **Why now:** no consumer needs one, on the JVM or iOS. **Cost:** absolute span times in a backend are approximate. **Trigger to repay:** a backend needing accurate
+  absolute times. **Likely shape:** a portable clock in the core, read once per
   span open and end, defined by its own ADR.
 
 ### Tests

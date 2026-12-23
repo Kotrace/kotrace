@@ -1,6 +1,6 @@
 # kotrace
 
-A tiny, coroutine-native span tracer for Kotlin/JVM. Builds a per-flow tree of spans over
+A tiny, coroutine-native span tracer for Kotlin on the JVM, Android and iOS. Builds a per-flow tree of spans over
 `CoroutineContext`, marks the failing path, and emits a **W3C `traceparent`** header for
 client↔backend correlation, with **no OpenTelemetry SDK** on either side. The wire format is the
 contract, so an OpenTelemetry upgrade later is additive.
@@ -155,6 +155,10 @@ implementation("dev.kotrace:kotrace")
 implementation("dev.kotrace:kotrace-okhttp")
 ```
 
+The core is a Kotlin Multiplatform library for the JVM (Android included) and iOS (`iosArm64`, `iosSimulatorArm64`): a
+shared module depends on `dev.kotrace:kotrace` in `commonMain`, and Gradle picks each target's artifact. A Maven build
+names the JVM one itself, `dev.kotrace:kotrace-jvm` (ADR-048).
+
 Core imports are `dev.kotrace.*`; the OkHttp module is `dev.kotrace.okhttp.*` and the Room module is
 `dev.kotrace.room.*`. The core is pure Kotlin (`kotlinx-coroutines` only); take `kotrace-okhttp` only if
 you use OkHttp and `kotrace-room` (Android) only if you use Room, so a Ktor or pure-JVM consumer never
@@ -165,7 +169,8 @@ support. A newer version in your build wins through normal dependency resolution
 
 | | Minimum |
 |---|---|
-| Kotlin (your compiler) | 2.1 (the artifacts carry Kotlin 2.2 metadata and declare `kotlin-stdlib` 2.2.0) |
+| Kotlin (your compiler), JVM and Android | 2.1 (the artifacts carry Kotlin 2.2 metadata and declare `kotlin-stdlib` 2.2.0) |
+| Kotlin (your compiler), iOS | 2.4 (a native library is readable only from the version that built it) |
 | `kotlinx-coroutines-core` | 1.10.2 |
 | OkHttp (`kotrace-okhttp`) | 4.12.0 (the tests also run on 5.x) |
 | Room (`kotrace-room`) | 2.6.1 (`compileOnly`: your own version is used; the real-database tests also run on 2.8.4) |
@@ -175,7 +180,8 @@ support. A newer version in your build wins through normal dependency resolution
 **Upgrading.** [CHANGELOG.md](CHANGELOG.md) lists each release's changes and what to migrate: read it before
 bumping the version.
 
-**Upgrading from 0.9.0 to 0.10.0.** Only a flow that overlays a `TraceConfig` is affected (ADR-047). A span keeps the
+**Upgrading from 0.9.0 to 0.10.0.** A Maven build replaces `dev.kotrace:kotrace` with `dev.kotrace:kotrace-jvm`; a Gradle
+build changes nothing (ADR-048). Beyond that, only a flow that overlays a `TraceConfig` is affected (ADR-047). A span keeps the
 override it opened under: an event on it goes there from any thread, and an overlay made inside an open span applies only
 to the spans opened under it. An overlay does not keep data from the outer adapters, since the root's report carries the
 whole tree to them: restrict an adapter with its `TracePolicy`.
@@ -191,15 +197,17 @@ refusals increment `Span.ATTACHED_DROPPED_ATTRIBUTE` on the owner. A crash sink 
 ## How to run (build + test)
 
 ```bash
-./gradlew test        # unit tests
-./gradlew build       # compile + test + jar
+./gradlew jvmTest                  # the core's tests on the JVM
+./gradlew iosSimulatorArm64Test    # the shared tests on an iOS simulator (macOS with Xcode)
+./gradlew build                    # every module: compile, test, check, jar
 ```
 
 Building needs JDK 17+ to launch Gradle 9.3; the Gradle daemon itself runs on JetBrains JDK 21, provisioned
 automatically from `gradle/gradle-daemon-jvm.properties`, and `:benchmarks` uses a JDK 21 toolchain. The
 published artifacts target Java 11 bytecode. An Android SDK is needed (`sdk.dir` in `local.properties` or
 `ANDROID_HOME`): `kotrace-room` builds against it, and `checkAndroidApi` checks the JVM modules against its API
-levels. No secrets are needed to build or test.
+levels. The iOS targets need macOS with Xcode; elsewhere Gradle skips their tests. No secrets are needed to build or
+test.
 
 ## Performance
 
@@ -254,12 +262,13 @@ commands. Every run is kept under `benchmarks/results/`.
 | change behavior | [ARCHITECTURE.md](ARCHITECTURE.md) (§11 lists the invariants), then the ADR chain in [DECISIONS.md](DECISIONS.md) § By concept |
 | upgrade | [CHANGELOG.md](CHANGELOG.md) |
 
-**In the code:** `src/main/kotlin/dev/kotrace/Trace.kt` is the entry point: `span {}` opens every span a suspend flow records.
+**In the code:** `src/commonMain/kotlin/dev/kotrace/Trace.kt` is the entry point: `span {}` opens every span a suspend flow records.
 Read `Span.kt` and `SpanContext.kt` next for the data + propagation model. The rest of the core is one package
 per concern (ADR-031): `event/` (events, records, `toJson`), `adapter/` (the sink contract and the fault hook),
 `report/` (`reportTrace`, `renderTree`), `bridge/` (the non-suspend opt-in and `runIsolated`, what an
-integration builds on) and `internal/`. Tests in
-`src/test/kotlin/dev/kotrace/` mirror those packages and double as usage examples (`report/TraceTreeTest` is the
+integration builds on) and `internal/`. What is not in `src/commonMain` is in `src/jvmMain` (the thread readers and the
+non-suspend bridge) or `src/appleMain` (ADR-048). Tests in
+`src/jvmTest/kotlin/dev/kotrace/` mirror those packages and double as usage examples (`report/TraceTreeTest` is the
 guided tour).
 
 For OkHttp, `kotrace-okhttp/` holds `TracingCallFactory` (tags the outgoing request with the flow's trace
@@ -458,9 +467,9 @@ A flow that needs *different* sinks overlays a per-flow `TraceConfig` on its con
 (`withContext(collector + TraceConfig(...))`), which overrides the global for that flow. It applies to the spans opened
 under it and to span-less emits, never to a span already open (ADR-047).
 
-Suspend code meant to be shared with a target other than the JVM wraps a span-less emit in
-`withMirroredContext { emitLog { … } }`, which puts the coroutine's scope and override on the thread for the block. On the
-JVM and Android they are already there.
+**On iOS a bare span-less emit inside a `withScope` or an overlay does not see it.** It takes the fallback scope and the
+installed adapters, without an error. Shared suspend code wraps it in `withMirroredContext { emitLog { … } }`, which puts
+the coroutine's scope and override on the thread for the block. On the JVM and Android they are already there (ADR-047).
 
 `install` is once per process. A test suite that installs per test resets between cases with
 `Kotrace.resetForTest()`, which is gated by `@KotraceTestApi` so production code cannot call it. Opt in for
@@ -527,7 +536,8 @@ Source: `demo/src/main/kotlin/dev/kotrace/demo/Main.kt`.
 - One public verb per concern; keep the surface minimal. Coroutine types are `api`, so treat them as
   part of the contract.
 - Spans carry **static symbols only**, never user data (a span can reach a crash report or the wire).
-- Every public function ships with a test. Plain JUnit4.
+- Every public function ships with a test. Plain JUnit4 in `jvmTest`; what every target promises is tested in
+  `commonTest` with `kotlin.test`.
 - README code is compiled: every ```` ```kotlin ```` block is preceded by `<!-- snippet: name -->`, and a Kotlin
   snippet has a twin, a `// README snippet: name` region in a module's `ReadmeSnippets.kt` that `check`
   compiles. `ReadmeSnippetsTest` fails when the two differ; build-script blocks are tagged `gradle` (ADR-030).
@@ -538,7 +548,8 @@ Source: `demo/src/main/kotlin/dev/kotrace/demo/Main.kt`.
 
 `dev.kotrace:kotrace` is served as a **static Maven repository over GitHub Pages** at
 `https://maven.kotrace.dev` (a dedicated repository, custom domain via `CNAME`). Consumers pull anonymously
-because a static repository needs no auth. Publishing is manual (no CI Runner):
+because a static repository needs no auth. Publishing is manual (no CI Runner), from macOS with Xcode, where the iOS
+tests run (ADR-048):
 
 1. Clone the dedicated Maven repository locally.
 2. Point the build at it (in `~/.gradle/gradle.properties` or via `-P`):

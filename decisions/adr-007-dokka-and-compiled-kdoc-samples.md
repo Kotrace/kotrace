@@ -8,6 +8,8 @@
   stay out of the artifact: every one is `internal` (absent from the API dump), `dev/kotrace/samples/**` is
   excluded from the jar and the sources jar, and Dokka suppresses the package. `ReadmeSnippets` (no `@sample`
   target) stays in test source.
+- **Amended:** 2026-12-23: the samples compile with `jvmMain`, and those of the JVM-only bridge live in `src/samplesJvm`
+  ([ADR-048](adr-048-multiplatform-core-targets-and-artifacts.md)).
 - **Affects:** root `build.gradle.kts`, `gradle/libs.versions.toml`, `TraceAdapter.kt` / `Report.kt` KDoc,
   new `src/test/kotlin/dev/kotrace/samples/ReportAdapterSamples.kt`, backlog **D3**
 

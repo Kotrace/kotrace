@@ -50,6 +50,8 @@ Two tools answer most questions:
    refuse the record in their `TracePolicy`.
 3. **It was a span-less emit from a thread no coroutine runs on.** It has no override to read and goes to the installed
    configuration. Emit on the span instead, which holds its override on any thread.
+4. **It was a span-less emit on iOS.** A coroutine's thread mirrors nothing there, so a bare `emitLog`, `emitNamed` or
+   `emitException` inside an overlay goes to the installed configuration. Wrap it in `withMirroredContext { }` (ADR-047).
 
 ## The same exception is recorded twice
 
@@ -125,3 +127,7 @@ timeline, reports it twice.
   has no handoff.
 - **A record has a `scope_id` but no `trace_id`.** It was emitted outside any span, inside a `withScope` or under the
   installed fallback scope (ADR-010/038).
+- **On iOS a span-less record lacks its `withScope` id,** or carries the fallback's. Wrap the emit in
+  `withMirroredContext { }` (ADR-047).
+- **An iOS build cannot read kotrace ("incompatible ABI version").** Its Kotlin is older than 2.4 (ADR-048).
+- **A Maven build finds no kotrace classes.** Depend on `kotrace-jvm`: `kotrace` alone is Gradle's entry point (ADR-048).

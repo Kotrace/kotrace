@@ -1,8 +1,8 @@
 # ADR-047: A span keeps the configuration it opened under; the thread mirror and its readers are JVM-only
 
 - **Date:** 2026-12-23
-- **Status:** Accepted (partly implemented: the configuration a span keeps and `withMirroredContext` are in 0.10.0;
-  the split into common and JVM source sets waits for the Kotlin Multiplatform port)
+- **Status:** Accepted (implemented; the split into common and JVM source sets is
+  [ADR-048](adr-048-multiplatform-core-targets-and-artifacts.md))
 - **Affects:**
   - every emit on a `Span`, and `reportTrace`, resolve their configuration from the span rather than from the
     thread alone;
@@ -154,7 +154,8 @@ concurrent spans there.
 - **What waits for the port:** `ThreadMirrorElement`, the JVM-only readers and bridge, the file layout above, and the
   warning about a bare `emit*` in the KDoc and the troubleshooting guide, which describes no target kotrace has yet.
 
-**Left to their own decisions:** the portable clock (D08), an exception's class name on the wire, the name and rule of
+**Left to their own decisions** (all but a wall clock are settled in
+[ADR-048](adr-048-multiplatform-core-targets-and-artifacts.md)): the portable clock (D08), an exception's class name on the wire, the name and rule of
 `isJvmFatal` off the JVM, and the consumer baseline for native artifacts (ADR-027).
 
 ---

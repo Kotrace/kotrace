@@ -8,17 +8,30 @@ in [DECISIONS.md](DECISIONS.md). A binary-breaking change bumps the version and 
 
 **Added**
 
+- The core runs on iOS (`iosArm64`, `iosSimulatorArm64`) as a Kotlin Multiplatform library (ADR-048). An iOS consumer
+  needs Kotlin 2.4 or later. `startSpan`, `TraceHandoff` and the `currentThread*` readers stay on the JVM and Android, as
+  do `kotrace-okhttp` and `kotrace-room`.
 - `withMirroredContext { }`: runs a non-suspend block with the coroutine's span, collector, configuration override and
-  scope mirrored onto the thread. On the JVM and Android a coroutine's thread already mirrors them; it is for code meant
-  to be shared with a target that does not (ADR-047).
+  scope mirrored onto the thread. On the JVM and Android a coroutine's thread already mirrors them; on iOS a span-less
+  emit needs it to see its scope and override (ADR-047).
+- `ThreadMirrorElement`, the supertype of the four context elements. On the JVM it is an alias of coroutines'
+  `ThreadContextElement`, which they still implement (ADR-047).
 
 **Changed**
 
 - A span keeps the per-flow `TraceConfig` override it opened under, and every event on it goes there (ADR-047). An event
   used to go to the override of whichever thread emitted it.
 
-**Upgrading from 0.9.** No binary or source change: 0.9.0 consumers link unchanged. Five behaviors move, only for a flow
-that overlays a `TraceConfig`:
+- `dev.kotrace:kotrace` is published as a multiplatform module, and its JVM jar is now the artifact `kotrace-jvm`
+  (ADR-048).
+
+**Upgrading from 0.9.** No binary or source change on the JVM: 0.9.0 consumers link unchanged.
+
+- **Maven, or any build that reads no Gradle module metadata: depend on `dev.kotrace:kotrace-jvm`** instead of
+  `dev.kotrace:kotrace`, and drop the old one so its classes are not on the classpath twice. A Gradle build changes
+  nothing.
+
+Five behaviors move, only for a flow that overlays a `TraceConfig`:
 
 - **Behaviour.** An event on a span that was already open when a configuration was overlaid goes to the span's own
   adapters, not the overlay's. Spans opened under the overlay use the overlay, as before. If the overlay was there to

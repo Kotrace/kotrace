@@ -1,0 +1,525 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kotrace:kotrace>
+open annotation class dev.kotrace.bridge/KotraceIntegrationApi : kotlin/Annotation { // dev.kotrace.bridge/KotraceIntegrationApi|null[0]
+    constructor <init>() // dev.kotrace.bridge/KotraceIntegrationApi.<init>|<init>(){}[0]
+}
+
+open annotation class dev.kotrace/KotraceTestApi : kotlin/Annotation { // dev.kotrace/KotraceTestApi|null[0]
+    constructor <init>() // dev.kotrace/KotraceTestApi.<init>|<init>(){}[0]
+}
+
+open annotation class dev.kotrace/UnredactedTraceRead : kotlin/Annotation { // dev.kotrace/UnredactedTraceRead|null[0]
+    constructor <init>() // dev.kotrace/UnredactedTraceRead.<init>|<init>(){}[0]
+}
+
+final enum class dev.kotrace.adapter/FaultPhase : kotlin/Enum<dev.kotrace.adapter/FaultPhase> { // dev.kotrace.adapter/FaultPhase|null[0]
+    enum entry DATABASE // dev.kotrace.adapter/FaultPhase.DATABASE|null[0]
+    enum entry HTTP // dev.kotrace.adapter/FaultPhase.HTTP|null[0]
+    enum entry INSTALL // dev.kotrace.adapter/FaultPhase.INSTALL|null[0]
+    enum entry LIVE // dev.kotrace.adapter/FaultPhase.LIVE|null[0]
+    enum entry REPORT // dev.kotrace.adapter/FaultPhase.REPORT|null[0]
+    enum entry RETURNED_OUTCOME // dev.kotrace.adapter/FaultPhase.RETURNED_OUTCOME|null[0]
+    enum entry RETURN_VERDICT_CLASSIFIER // dev.kotrace.adapter/FaultPhase.RETURN_VERDICT_CLASSIFIER|null[0]
+    enum entry SPANLESS_LIVE // dev.kotrace.adapter/FaultPhase.SPANLESS_LIVE|null[0]
+    enum entry SPAN_OPEN // dev.kotrace.adapter/FaultPhase.SPAN_OPEN|null[0]
+
+    final val entries // dev.kotrace.adapter/FaultPhase.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kotrace.adapter/FaultPhase> // dev.kotrace.adapter/FaultPhase.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kotrace.adapter/FaultPhase // dev.kotrace.adapter/FaultPhase.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kotrace.adapter/FaultPhase> // dev.kotrace.adapter/FaultPhase.values|values#static(){}[0]
+}
+
+final enum class dev.kotrace.event/ExceptionOrigin : kotlin/Enum<dev.kotrace.event/ExceptionOrigin> { // dev.kotrace.event/ExceptionOrigin|null[0]
+    enum entry ATTACHED // dev.kotrace.event/ExceptionOrigin.ATTACHED|null[0]
+    enum entry BIRTHPLACE // dev.kotrace.event/ExceptionOrigin.BIRTHPLACE|null[0]
+    enum entry EXPLICIT // dev.kotrace.event/ExceptionOrigin.EXPLICIT|null[0]
+    enum entry PROPAGATED // dev.kotrace.event/ExceptionOrigin.PROPAGATED|null[0]
+
+    final val entries // dev.kotrace.event/ExceptionOrigin.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kotrace.event/ExceptionOrigin> // dev.kotrace.event/ExceptionOrigin.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kotrace.event/ExceptionOrigin // dev.kotrace.event/ExceptionOrigin.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kotrace.event/ExceptionOrigin> // dev.kotrace.event/ExceptionOrigin.values|values#static(){}[0]
+}
+
+final enum class dev.kotrace/SpanStatus : kotlin/Enum<dev.kotrace/SpanStatus> { // dev.kotrace/SpanStatus|null[0]
+    enum entry CANCELLED // dev.kotrace/SpanStatus.CANCELLED|null[0]
+    enum entry ERROR // dev.kotrace/SpanStatus.ERROR|null[0]
+    enum entry OK // dev.kotrace/SpanStatus.OK|null[0]
+
+    final val entries // dev.kotrace/SpanStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kotrace/SpanStatus> // dev.kotrace/SpanStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kotrace/SpanStatus // dev.kotrace/SpanStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kotrace/SpanStatus> // dev.kotrace/SpanStatus.values|values#static(){}[0]
+}
+
+final enum class dev.kotrace/TraceStatus : kotlin/Enum<dev.kotrace/TraceStatus> { // dev.kotrace/TraceStatus|null[0]
+    enum entry CANCELLED // dev.kotrace/TraceStatus.CANCELLED|null[0]
+    enum entry ERROR // dev.kotrace/TraceStatus.ERROR|null[0]
+    enum entry OK // dev.kotrace/TraceStatus.OK|null[0]
+
+    final val entries // dev.kotrace/TraceStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kotrace/TraceStatus> // dev.kotrace/TraceStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kotrace/TraceStatus // dev.kotrace/TraceStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kotrace/TraceStatus> // dev.kotrace/TraceStatus.values|values#static(){}[0]
+}
+
+abstract fun interface dev.kotrace.adapter/FaultHook { // dev.kotrace.adapter/FaultHook|null[0]
+    abstract fun onFault(dev.kotrace.adapter/FaultPhase, kotlin/String?, kotlin/Throwable) // dev.kotrace.adapter/FaultHook.onFault|onFault(dev.kotrace.adapter.FaultPhase;kotlin.String?;kotlin.Throwable){}[0]
+}
+
+abstract interface <#A: kotlin/Any?> dev.kotrace/ThreadMirrorElement : kotlin.coroutines/CoroutineContext.Element { // dev.kotrace/ThreadMirrorElement|null[0]
+    abstract fun restoreThreadContext(kotlin.coroutines/CoroutineContext, #A) // dev.kotrace/ThreadMirrorElement.restoreThreadContext|restoreThreadContext(kotlin.coroutines.CoroutineContext;1:0){}[0]
+    abstract fun updateThreadContext(kotlin.coroutines/CoroutineContext): #A // dev.kotrace/ThreadMirrorElement.updateThreadContext|updateThreadContext(kotlin.coroutines.CoroutineContext){}[0]
+}
+
+abstract interface dev.kotrace.adapter/LiveAdapter : dev.kotrace.adapter/TraceAdapter { // dev.kotrace.adapter/LiveAdapter|null[0]
+    abstract fun onLive(dev.kotrace.event/TraceRecord) // dev.kotrace.adapter/LiveAdapter.onLive|onLive(dev.kotrace.event.TraceRecord){}[0]
+}
+
+abstract interface dev.kotrace.adapter/ReportAdapter : dev.kotrace.adapter/TraceAdapter { // dev.kotrace.adapter/ReportAdapter|null[0]
+    abstract fun onReport(dev.kotrace/TraceStatus, kotlin.sequences/Sequence<dev.kotrace.event/TraceRecord>) // dev.kotrace.adapter/ReportAdapter.onReport|onReport(dev.kotrace.TraceStatus;kotlin.sequences.Sequence<dev.kotrace.event.TraceRecord>){}[0]
+}
+
+abstract interface dev.kotrace.adapter/TracePolicy { // dev.kotrace.adapter/TracePolicy|null[0]
+    open val acceptsExplicitException // dev.kotrace.adapter/TracePolicy.acceptsExplicitException|{}acceptsExplicitException[0]
+        open fun <get-acceptsExplicitException>(): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsExplicitException.<get-acceptsExplicitException>|<get-acceptsExplicitException>(){}[0]
+    open val acceptsPropagatedException // dev.kotrace.adapter/TracePolicy.acceptsPropagatedException|{}acceptsPropagatedException[0]
+        open fun <get-acceptsPropagatedException>(): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsPropagatedException.<get-acceptsPropagatedException>|<get-acceptsPropagatedException>(){}[0]
+    open val acceptsSensitive // dev.kotrace.adapter/TracePolicy.acceptsSensitive|{}acceptsSensitive[0]
+        open fun <get-acceptsSensitive>(): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsSensitive.<get-acceptsSensitive>|<get-acceptsSensitive>(){}[0]
+    open val acceptsSpanRecords // dev.kotrace.adapter/TracePolicy.acceptsSpanRecords|{}acceptsSpanRecords[0]
+        open fun <get-acceptsSpanRecords>(): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsSpanRecords.<get-acceptsSpanRecords>|<get-acceptsSpanRecords>(){}[0]
+
+    open fun acceptsAttribute(kotlin/String, kotlin/String): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsAttribute|acceptsAttribute(kotlin.String;kotlin.String){}[0]
+    open fun acceptsEvent(dev.kotrace.event/SpanEvent): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsEvent|acceptsEvent(dev.kotrace.event.SpanEvent){}[0]
+    open fun acceptsSpan(dev.kotrace/Span): kotlin/Boolean // dev.kotrace.adapter/TracePolicy.acceptsSpan|acceptsSpan(dev.kotrace.Span){}[0]
+}
+
+sealed interface dev.kotrace.adapter/TraceAdapter { // dev.kotrace.adapter/TraceAdapter|null[0]
+    abstract val policy // dev.kotrace.adapter/TraceAdapter.policy|{}policy[0]
+        abstract fun <get-policy>(): dev.kotrace.adapter/TracePolicy // dev.kotrace.adapter/TraceAdapter.policy.<get-policy>|<get-policy>(){}[0]
+}
+
+sealed interface dev.kotrace.event/AttributedEvent : dev.kotrace.event/SpanEvent { // dev.kotrace.event/AttributedEvent|null[0]
+    abstract val attributes // dev.kotrace.event/AttributedEvent.attributes|{}attributes[0]
+        abstract fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/AttributedEvent.attributes.<get-attributes>|<get-attributes>(){}[0]
+}
+
+sealed interface dev.kotrace.event/AttributedRecord : dev.kotrace.event/TraceRecord { // dev.kotrace.event/AttributedRecord|null[0]
+    abstract val attributes // dev.kotrace.event/AttributedRecord.attributes|{}attributes[0]
+        abstract fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/AttributedRecord.attributes.<get-attributes>|<get-attributes>(){}[0]
+}
+
+sealed interface dev.kotrace.event/SpanEvent { // dev.kotrace.event/SpanEvent|null[0]
+    abstract val atNanos // dev.kotrace.event/SpanEvent.atNanos|{}atNanos[0]
+        abstract fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/SpanEvent.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+}
+
+sealed interface dev.kotrace.event/TraceRecord { // dev.kotrace.event/TraceRecord|null[0]
+    abstract val atNanos // dev.kotrace.event/TraceRecord.atNanos|{}atNanos[0]
+        abstract fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/TraceRecord.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    abstract val links // dev.kotrace.event/TraceRecord.links|{}links[0]
+        abstract fun <get-links>(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/TraceRecord.links.<get-links>|<get-links>(){}[0]
+    abstract val operation // dev.kotrace.event/TraceRecord.operation|{}operation[0]
+        abstract fun <get-operation>(): kotlin/String? // dev.kotrace.event/TraceRecord.operation.<get-operation>|<get-operation>(){}[0]
+    abstract val parentId // dev.kotrace.event/TraceRecord.parentId|{}parentId[0]
+        abstract fun <get-parentId>(): kotlin/String? // dev.kotrace.event/TraceRecord.parentId.<get-parentId>|<get-parentId>(){}[0]
+    abstract val scopeId // dev.kotrace.event/TraceRecord.scopeId|{}scopeId[0]
+        abstract fun <get-scopeId>(): kotlin/String? // dev.kotrace.event/TraceRecord.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+    abstract val spanAttributes // dev.kotrace.event/TraceRecord.spanAttributes|{}spanAttributes[0]
+        abstract fun <get-spanAttributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/TraceRecord.spanAttributes.<get-spanAttributes>|<get-spanAttributes>(){}[0]
+    abstract val spanId // dev.kotrace.event/TraceRecord.spanId|{}spanId[0]
+        abstract fun <get-spanId>(): kotlin/String? // dev.kotrace.event/TraceRecord.spanId.<get-spanId>|<get-spanId>(){}[0]
+    abstract val traceId // dev.kotrace.event/TraceRecord.traceId|{}traceId[0]
+        abstract fun <get-traceId>(): kotlin/String? // dev.kotrace.event/TraceRecord.traceId.<get-traceId>|<get-traceId>(){}[0]
+}
+
+sealed interface dev.kotrace/ReturnVerdict { // dev.kotrace/ReturnVerdict|null[0]
+    final class Failure : dev.kotrace/ReturnVerdict { // dev.kotrace/ReturnVerdict.Failure|null[0]
+        constructor <init>(kotlin/Throwable?) // dev.kotrace/ReturnVerdict.Failure.<init>|<init>(kotlin.Throwable?){}[0]
+
+        final val throwable // dev.kotrace/ReturnVerdict.Failure.throwable|{}throwable[0]
+            final fun <get-throwable>(): kotlin/Throwable? // dev.kotrace/ReturnVerdict.Failure.throwable.<get-throwable>|<get-throwable>(){}[0]
+
+        final fun component1(): kotlin/Throwable? // dev.kotrace/ReturnVerdict.Failure.component1|component1(){}[0]
+        final fun copy(kotlin/Throwable? = ...): dev.kotrace/ReturnVerdict.Failure // dev.kotrace/ReturnVerdict.Failure.copy|copy(kotlin.Throwable?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace/ReturnVerdict.Failure.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kotrace/ReturnVerdict.Failure.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kotrace/ReturnVerdict.Failure.toString|toString(){}[0]
+    }
+
+    final object Success : dev.kotrace/ReturnVerdict { // dev.kotrace/ReturnVerdict.Success|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace/ReturnVerdict.Success.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kotrace/ReturnVerdict.Success.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kotrace/ReturnVerdict.Success.toString|toString(){}[0]
+    }
+}
+
+final class dev.kotrace.event/ExceptionEvent : dev.kotrace.event/SpanEvent { // dev.kotrace.event/ExceptionEvent|null[0]
+    final val atNanos // dev.kotrace.event/ExceptionEvent.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/ExceptionEvent.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val throwable // dev.kotrace.event/ExceptionEvent.throwable|{}throwable[0]
+        final fun <get-throwable>(): kotlin/Throwable // dev.kotrace.event/ExceptionEvent.throwable.<get-throwable>|<get-throwable>(){}[0]
+}
+
+final class dev.kotrace.event/ExceptionRecord : dev.kotrace.event/TraceRecord { // dev.kotrace.event/ExceptionRecord|null[0]
+    constructor <init>(kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/Long, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/List<dev.kotrace/TraceLink>, kotlin/Throwable, dev.kotrace.event/ExceptionOrigin? = ...) // dev.kotrace.event/ExceptionRecord.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.Throwable;dev.kotrace.event.ExceptionOrigin?){}[0]
+
+    final val atNanos // dev.kotrace.event/ExceptionRecord.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/ExceptionRecord.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val links // dev.kotrace.event/ExceptionRecord.links|{}links[0]
+        final fun <get-links>(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/ExceptionRecord.links.<get-links>|<get-links>(){}[0]
+    final val operation // dev.kotrace.event/ExceptionRecord.operation|{}operation[0]
+        final fun <get-operation>(): kotlin/String? // dev.kotrace.event/ExceptionRecord.operation.<get-operation>|<get-operation>(){}[0]
+    final val origin // dev.kotrace.event/ExceptionRecord.origin|{}origin[0]
+        final fun <get-origin>(): dev.kotrace.event/ExceptionOrigin? // dev.kotrace.event/ExceptionRecord.origin.<get-origin>|<get-origin>(){}[0]
+    final val parentId // dev.kotrace.event/ExceptionRecord.parentId|{}parentId[0]
+        final fun <get-parentId>(): kotlin/String? // dev.kotrace.event/ExceptionRecord.parentId.<get-parentId>|<get-parentId>(){}[0]
+    final val scopeId // dev.kotrace.event/ExceptionRecord.scopeId|{}scopeId[0]
+        final fun <get-scopeId>(): kotlin/String? // dev.kotrace.event/ExceptionRecord.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+    final val spanAttributes // dev.kotrace.event/ExceptionRecord.spanAttributes|{}spanAttributes[0]
+        final fun <get-spanAttributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/ExceptionRecord.spanAttributes.<get-spanAttributes>|<get-spanAttributes>(){}[0]
+    final val spanId // dev.kotrace.event/ExceptionRecord.spanId|{}spanId[0]
+        final fun <get-spanId>(): kotlin/String? // dev.kotrace.event/ExceptionRecord.spanId.<get-spanId>|<get-spanId>(){}[0]
+    final val throwable // dev.kotrace.event/ExceptionRecord.throwable|{}throwable[0]
+        final fun <get-throwable>(): kotlin/Throwable // dev.kotrace.event/ExceptionRecord.throwable.<get-throwable>|<get-throwable>(){}[0]
+    final val traceId // dev.kotrace.event/ExceptionRecord.traceId|{}traceId[0]
+        final fun <get-traceId>(): kotlin/String? // dev.kotrace.event/ExceptionRecord.traceId.<get-traceId>|<get-traceId>(){}[0]
+
+    final fun component1(): kotlin/String? // dev.kotrace.event/ExceptionRecord.component1|component1(){}[0]
+    final fun component10(): dev.kotrace.event/ExceptionOrigin? // dev.kotrace.event/ExceptionRecord.component10|component10(){}[0]
+    final fun component2(): kotlin/String? // dev.kotrace.event/ExceptionRecord.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kotrace.event/ExceptionRecord.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kotrace.event/ExceptionRecord.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // dev.kotrace.event/ExceptionRecord.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kotrace.event/ExceptionRecord.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/ExceptionRecord.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/ExceptionRecord.component8|component8(){}[0]
+    final fun component9(): kotlin/Throwable // dev.kotrace.event/ExceptionRecord.component9|component9(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<dev.kotrace/TraceLink> = ..., kotlin/Throwable = ..., dev.kotrace.event/ExceptionOrigin? = ...): dev.kotrace.event/ExceptionRecord // dev.kotrace.event/ExceptionRecord.copy|copy(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.Throwable;dev.kotrace.event.ExceptionOrigin?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace.event/ExceptionRecord.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kotrace.event/ExceptionRecord.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kotrace.event/ExceptionRecord.toString|toString(){}[0]
+}
+
+final class dev.kotrace.event/LogEvent : dev.kotrace.event/AttributedEvent { // dev.kotrace.event/LogEvent|null[0]
+    constructor <init>(kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/Function0<kotlin/String>, kotlin/Long, kotlin/Boolean = ...) // dev.kotrace.event/LogEvent.<init>|<init>(kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Function0<kotlin.String>;kotlin.Long;kotlin.Boolean){}[0]
+
+    final val atNanos // dev.kotrace.event/LogEvent.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/LogEvent.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val attributes // dev.kotrace.event/LogEvent.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/LogEvent.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val message // dev.kotrace.event/LogEvent.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kotrace.event/LogEvent.message.<get-message>|<get-message>(){}[0]
+    final val sensitive // dev.kotrace.event/LogEvent.sensitive|{}sensitive[0]
+        final fun <get-sensitive>(): kotlin/Boolean // dev.kotrace.event/LogEvent.sensitive.<get-sensitive>|<get-sensitive>(){}[0]
+}
+
+final class dev.kotrace.event/LogRecord : dev.kotrace.event/AttributedRecord { // dev.kotrace.event/LogRecord|null[0]
+    constructor <init>(kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/Long, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/List<dev.kotrace/TraceLink>, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String, kotlin/Boolean = ...) // dev.kotrace.event/LogRecord.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String;kotlin.Boolean){}[0]
+
+    final val atNanos // dev.kotrace.event/LogRecord.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/LogRecord.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val attributes // dev.kotrace.event/LogRecord.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/LogRecord.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val links // dev.kotrace.event/LogRecord.links|{}links[0]
+        final fun <get-links>(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/LogRecord.links.<get-links>|<get-links>(){}[0]
+    final val message // dev.kotrace.event/LogRecord.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kotrace.event/LogRecord.message.<get-message>|<get-message>(){}[0]
+    final val operation // dev.kotrace.event/LogRecord.operation|{}operation[0]
+        final fun <get-operation>(): kotlin/String? // dev.kotrace.event/LogRecord.operation.<get-operation>|<get-operation>(){}[0]
+    final val parentId // dev.kotrace.event/LogRecord.parentId|{}parentId[0]
+        final fun <get-parentId>(): kotlin/String? // dev.kotrace.event/LogRecord.parentId.<get-parentId>|<get-parentId>(){}[0]
+    final val scopeId // dev.kotrace.event/LogRecord.scopeId|{}scopeId[0]
+        final fun <get-scopeId>(): kotlin/String? // dev.kotrace.event/LogRecord.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+    final val sensitive // dev.kotrace.event/LogRecord.sensitive|{}sensitive[0]
+        final fun <get-sensitive>(): kotlin/Boolean // dev.kotrace.event/LogRecord.sensitive.<get-sensitive>|<get-sensitive>(){}[0]
+    final val spanAttributes // dev.kotrace.event/LogRecord.spanAttributes|{}spanAttributes[0]
+        final fun <get-spanAttributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/LogRecord.spanAttributes.<get-spanAttributes>|<get-spanAttributes>(){}[0]
+    final val spanId // dev.kotrace.event/LogRecord.spanId|{}spanId[0]
+        final fun <get-spanId>(): kotlin/String? // dev.kotrace.event/LogRecord.spanId.<get-spanId>|<get-spanId>(){}[0]
+    final val traceId // dev.kotrace.event/LogRecord.traceId|{}traceId[0]
+        final fun <get-traceId>(): kotlin/String? // dev.kotrace.event/LogRecord.traceId.<get-traceId>|<get-traceId>(){}[0]
+
+    final fun component1(): kotlin/String? // dev.kotrace.event/LogRecord.component1|component1(){}[0]
+    final fun component10(): kotlin/String // dev.kotrace.event/LogRecord.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean // dev.kotrace.event/LogRecord.component11|component11(){}[0]
+    final fun component2(): kotlin/String? // dev.kotrace.event/LogRecord.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kotrace.event/LogRecord.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kotrace.event/LogRecord.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // dev.kotrace.event/LogRecord.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kotrace.event/LogRecord.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/LogRecord.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/LogRecord.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/LogRecord.component9|component9(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<dev.kotrace/TraceLink> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String = ..., kotlin/Boolean = ...): dev.kotrace.event/LogRecord // dev.kotrace.event/LogRecord.copy|copy(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace.event/LogRecord.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kotrace.event/LogRecord.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kotrace.event/LogRecord.toString|toString(){}[0]
+}
+
+final class dev.kotrace.event/NamedEvent : dev.kotrace.event/AttributedEvent { // dev.kotrace.event/NamedEvent|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/Long) // dev.kotrace.event/NamedEvent.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Long){}[0]
+
+    final val atNanos // dev.kotrace.event/NamedEvent.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/NamedEvent.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val attributes // dev.kotrace.event/NamedEvent.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/NamedEvent.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val name // dev.kotrace.event/NamedEvent.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kotrace.event/NamedEvent.name.<get-name>|<get-name>(){}[0]
+}
+
+final class dev.kotrace.event/NamedRecord : dev.kotrace.event/AttributedRecord { // dev.kotrace.event/NamedRecord|null[0]
+    constructor <init>(kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/Long, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/List<dev.kotrace/TraceLink>, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // dev.kotrace.event/NamedRecord.<init>|<init>(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val atNanos // dev.kotrace.event/NamedRecord.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/NamedRecord.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val attributes // dev.kotrace.event/NamedRecord.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/NamedRecord.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val links // dev.kotrace.event/NamedRecord.links|{}links[0]
+        final fun <get-links>(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/NamedRecord.links.<get-links>|<get-links>(){}[0]
+    final val name // dev.kotrace.event/NamedRecord.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kotrace.event/NamedRecord.name.<get-name>|<get-name>(){}[0]
+    final val operation // dev.kotrace.event/NamedRecord.operation|{}operation[0]
+        final fun <get-operation>(): kotlin/String? // dev.kotrace.event/NamedRecord.operation.<get-operation>|<get-operation>(){}[0]
+    final val parentId // dev.kotrace.event/NamedRecord.parentId|{}parentId[0]
+        final fun <get-parentId>(): kotlin/String? // dev.kotrace.event/NamedRecord.parentId.<get-parentId>|<get-parentId>(){}[0]
+    final val scopeId // dev.kotrace.event/NamedRecord.scopeId|{}scopeId[0]
+        final fun <get-scopeId>(): kotlin/String? // dev.kotrace.event/NamedRecord.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+    final val spanAttributes // dev.kotrace.event/NamedRecord.spanAttributes|{}spanAttributes[0]
+        final fun <get-spanAttributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/NamedRecord.spanAttributes.<get-spanAttributes>|<get-spanAttributes>(){}[0]
+    final val spanId // dev.kotrace.event/NamedRecord.spanId|{}spanId[0]
+        final fun <get-spanId>(): kotlin/String? // dev.kotrace.event/NamedRecord.spanId.<get-spanId>|<get-spanId>(){}[0]
+    final val traceId // dev.kotrace.event/NamedRecord.traceId|{}traceId[0]
+        final fun <get-traceId>(): kotlin/String? // dev.kotrace.event/NamedRecord.traceId.<get-traceId>|<get-traceId>(){}[0]
+
+    final fun component1(): kotlin/String? // dev.kotrace.event/NamedRecord.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/NamedRecord.component10|component10(){}[0]
+    final fun component2(): kotlin/String? // dev.kotrace.event/NamedRecord.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kotrace.event/NamedRecord.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kotrace.event/NamedRecord.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // dev.kotrace.event/NamedRecord.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kotrace.event/NamedRecord.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/NamedRecord.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/NamedRecord.component8|component8(){}[0]
+    final fun component9(): kotlin/String // dev.kotrace.event/NamedRecord.component9|component9(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<dev.kotrace/TraceLink> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): dev.kotrace.event/NamedRecord // dev.kotrace.event/NamedRecord.copy|copy(kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace.event/NamedRecord.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kotrace.event/NamedRecord.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kotrace.event/NamedRecord.toString|toString(){}[0]
+}
+
+final class dev.kotrace.event/SpanRecord : dev.kotrace.event/TraceRecord { // dev.kotrace.event/SpanRecord|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/String, kotlin/Long, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/List<dev.kotrace/TraceLink>, kotlin/Long?, dev.kotrace/SpanStatus) // dev.kotrace.event/SpanRecord.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.Long?;dev.kotrace.SpanStatus){}[0]
+
+    final val atNanos // dev.kotrace.event/SpanRecord.atNanos|{}atNanos[0]
+        final fun <get-atNanos>(): kotlin/Long // dev.kotrace.event/SpanRecord.atNanos.<get-atNanos>|<get-atNanos>(){}[0]
+    final val endNanos // dev.kotrace.event/SpanRecord.endNanos|{}endNanos[0]
+        final fun <get-endNanos>(): kotlin/Long? // dev.kotrace.event/SpanRecord.endNanos.<get-endNanos>|<get-endNanos>(){}[0]
+    final val links // dev.kotrace.event/SpanRecord.links|{}links[0]
+        final fun <get-links>(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/SpanRecord.links.<get-links>|<get-links>(){}[0]
+    final val operation // dev.kotrace.event/SpanRecord.operation|{}operation[0]
+        final fun <get-operation>(): kotlin/String // dev.kotrace.event/SpanRecord.operation.<get-operation>|<get-operation>(){}[0]
+    final val parentId // dev.kotrace.event/SpanRecord.parentId|{}parentId[0]
+        final fun <get-parentId>(): kotlin/String? // dev.kotrace.event/SpanRecord.parentId.<get-parentId>|<get-parentId>(){}[0]
+    final val scopeId // dev.kotrace.event/SpanRecord.scopeId|{}scopeId[0]
+        final fun <get-scopeId>(): kotlin/String? // dev.kotrace.event/SpanRecord.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+    final val spanAttributes // dev.kotrace.event/SpanRecord.spanAttributes|{}spanAttributes[0]
+        final fun <get-spanAttributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/SpanRecord.spanAttributes.<get-spanAttributes>|<get-spanAttributes>(){}[0]
+    final val spanId // dev.kotrace.event/SpanRecord.spanId|{}spanId[0]
+        final fun <get-spanId>(): kotlin/String // dev.kotrace.event/SpanRecord.spanId.<get-spanId>|<get-spanId>(){}[0]
+    final val status // dev.kotrace.event/SpanRecord.status|{}status[0]
+        final fun <get-status>(): dev.kotrace/SpanStatus // dev.kotrace.event/SpanRecord.status.<get-status>|<get-status>(){}[0]
+    final val traceId // dev.kotrace.event/SpanRecord.traceId|{}traceId[0]
+        final fun <get-traceId>(): kotlin/String // dev.kotrace.event/SpanRecord.traceId.<get-traceId>|<get-traceId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kotrace.event/SpanRecord.component1|component1(){}[0]
+    final fun component10(): dev.kotrace/SpanStatus // dev.kotrace.event/SpanRecord.component10|component10(){}[0]
+    final fun component2(): kotlin/String // dev.kotrace.event/SpanRecord.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kotrace.event/SpanRecord.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kotrace.event/SpanRecord.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // dev.kotrace.event/SpanRecord.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kotrace.event/SpanRecord.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.event/SpanRecord.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace.event/SpanRecord.component8|component8(){}[0]
+    final fun component9(): kotlin/Long? // dev.kotrace.event/SpanRecord.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/Long = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<dev.kotrace/TraceLink> = ..., kotlin/Long? = ..., dev.kotrace/SpanStatus = ...): dev.kotrace.event/SpanRecord // dev.kotrace.event/SpanRecord.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.Long;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.Long?;dev.kotrace.SpanStatus){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace.event/SpanRecord.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kotrace.event/SpanRecord.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kotrace.event/SpanRecord.toString|toString(){}[0]
+}
+
+final class dev.kotrace/ScopeContext : dev.kotrace/ThreadMirrorElement<kotlin/String?>, kotlin.coroutines/AbstractCoroutineContextElement { // dev.kotrace/ScopeContext|null[0]
+    constructor <init>(kotlin/String) // dev.kotrace/ScopeContext.<init>|<init>(kotlin.String){}[0]
+
+    final val scopeId // dev.kotrace/ScopeContext.scopeId|{}scopeId[0]
+        final fun <get-scopeId>(): kotlin/String // dev.kotrace/ScopeContext.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+
+    final fun restoreThreadContext(kotlin.coroutines/CoroutineContext, kotlin/String?) // dev.kotrace/ScopeContext.restoreThreadContext|restoreThreadContext(kotlin.coroutines.CoroutineContext;kotlin.String?){}[0]
+    final fun updateThreadContext(kotlin.coroutines/CoroutineContext): kotlin/String? // dev.kotrace/ScopeContext.updateThreadContext|updateThreadContext(kotlin.coroutines.CoroutineContext){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.kotrace/ScopeContext> // dev.kotrace/ScopeContext.Key|null[0]
+}
+
+final class dev.kotrace/Span { // dev.kotrace/Span|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/String, kotlin/Long, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<dev.kotrace/TraceLink> = ..., kotlin/String? = ..., kotlin/Int = ...) // dev.kotrace/Span.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.Long;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.String?;kotlin.Int){}[0]
+
+    final val attributes // dev.kotrace/Span.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace/Span.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val droppedEvents // dev.kotrace/Span.droppedEvents|{}droppedEvents[0]
+        final fun <get-droppedEvents>(): kotlin/Int // dev.kotrace/Span.droppedEvents.<get-droppedEvents>|<get-droppedEvents>(){}[0]
+    final val endNanos // dev.kotrace/Span.endNanos|{}endNanos[0]
+        final fun <get-endNanos>(): kotlin/Long? // dev.kotrace/Span.endNanos.<get-endNanos>|<get-endNanos>(){}[0]
+    final val events // dev.kotrace/Span.events|{}events[0]
+        final fun <get-events>(): kotlin.collections/List<dev.kotrace.event/SpanEvent> // dev.kotrace/Span.events.<get-events>|<get-events>(){}[0]
+    final val links // dev.kotrace/Span.links|{}links[0]
+        final fun <get-links>(): kotlin.collections/List<dev.kotrace/TraceLink> // dev.kotrace/Span.links.<get-links>|<get-links>(){}[0]
+    final val maxEvents // dev.kotrace/Span.maxEvents|{}maxEvents[0]
+        final fun <get-maxEvents>(): kotlin/Int // dev.kotrace/Span.maxEvents.<get-maxEvents>|<get-maxEvents>(){}[0]
+    final val name // dev.kotrace/Span.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kotrace/Span.name.<get-name>|<get-name>(){}[0]
+    final val parentId // dev.kotrace/Span.parentId|{}parentId[0]
+        final fun <get-parentId>(): kotlin/String? // dev.kotrace/Span.parentId.<get-parentId>|<get-parentId>(){}[0]
+    final val scopeId // dev.kotrace/Span.scopeId|{}scopeId[0]
+        final fun <get-scopeId>(): kotlin/String? // dev.kotrace/Span.scopeId.<get-scopeId>|<get-scopeId>(){}[0]
+    final val spanId // dev.kotrace/Span.spanId|{}spanId[0]
+        final fun <get-spanId>(): kotlin/String // dev.kotrace/Span.spanId.<get-spanId>|<get-spanId>(){}[0]
+    final val startNanos // dev.kotrace/Span.startNanos|{}startNanos[0]
+        final fun <get-startNanos>(): kotlin/Long // dev.kotrace/Span.startNanos.<get-startNanos>|<get-startNanos>(){}[0]
+    final val status // dev.kotrace/Span.status|{}status[0]
+        final fun <get-status>(): dev.kotrace/SpanStatus // dev.kotrace/Span.status.<get-status>|<get-status>(){}[0]
+    final val traceId // dev.kotrace/Span.traceId|{}traceId[0]
+        final fun <get-traceId>(): kotlin/String // dev.kotrace/Span.traceId.<get-traceId>|<get-traceId>(){}[0]
+    final val traits // dev.kotrace/Span.traits|{}traits[0]
+        final fun <get-traits>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace/Span.traits.<get-traits>|<get-traits>(){}[0]
+
+    final fun putAttribute(kotlin/String, kotlin/String) // dev.kotrace/Span.putAttribute|putAttribute(kotlin.String;kotlin.String){}[0]
+
+    final object Companion { // dev.kotrace/Span.Companion|null[0]
+        final const val ATTACHED_DROPPED_ATTRIBUTE // dev.kotrace/Span.Companion.ATTACHED_DROPPED_ATTRIBUTE|{}ATTACHED_DROPPED_ATTRIBUTE[0]
+            final fun <get-ATTACHED_DROPPED_ATTRIBUTE>(): kotlin/String // dev.kotrace/Span.Companion.ATTACHED_DROPPED_ATTRIBUTE.<get-ATTACHED_DROPPED_ATTRIBUTE>|<get-ATTACHED_DROPPED_ATTRIBUTE>(){}[0]
+        final const val EVENTS_DROPPED_ATTRIBUTE // dev.kotrace/Span.Companion.EVENTS_DROPPED_ATTRIBUTE|{}EVENTS_DROPPED_ATTRIBUTE[0]
+            final fun <get-EVENTS_DROPPED_ATTRIBUTE>(): kotlin/String // dev.kotrace/Span.Companion.EVENTS_DROPPED_ATTRIBUTE.<get-EVENTS_DROPPED_ATTRIBUTE>|<get-EVENTS_DROPPED_ATTRIBUTE>(){}[0]
+        final const val MAX_EVENTS // dev.kotrace/Span.Companion.MAX_EVENTS|{}MAX_EVENTS[0]
+            final fun <get-MAX_EVENTS>(): kotlin/Int // dev.kotrace/Span.Companion.MAX_EVENTS.<get-MAX_EVENTS>|<get-MAX_EVENTS>(){}[0]
+    }
+}
+
+final class dev.kotrace/SpanCollector : dev.kotrace/ThreadMirrorElement<dev.kotrace/SpanCollector?>, kotlin.coroutines/AbstractCoroutineContextElement { // dev.kotrace/SpanCollector|null[0]
+    constructor <init>() // dev.kotrace/SpanCollector.<init>|<init>(){}[0]
+
+    final val spans // dev.kotrace/SpanCollector.spans|{}spans[0]
+        final fun <get-spans>(): kotlin.collections/List<dev.kotrace/Span> // dev.kotrace/SpanCollector.spans.<get-spans>|<get-spans>(){}[0]
+
+    final fun restoreThreadContext(kotlin.coroutines/CoroutineContext, dev.kotrace/SpanCollector?) // dev.kotrace/SpanCollector.restoreThreadContext|restoreThreadContext(kotlin.coroutines.CoroutineContext;dev.kotrace.SpanCollector?){}[0]
+    final fun updateThreadContext(kotlin.coroutines/CoroutineContext): dev.kotrace/SpanCollector? // dev.kotrace/SpanCollector.updateThreadContext|updateThreadContext(kotlin.coroutines.CoroutineContext){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.kotrace/SpanCollector> // dev.kotrace/SpanCollector.Key|null[0]
+}
+
+final class dev.kotrace/SpanContext : dev.kotrace/ThreadMirrorElement<dev.kotrace/Span?>, kotlin.coroutines/AbstractCoroutineContextElement { // dev.kotrace/SpanContext|null[0]
+    constructor <init>(dev.kotrace/Span) // dev.kotrace/SpanContext.<init>|<init>(dev.kotrace.Span){}[0]
+
+    final val span // dev.kotrace/SpanContext.span|{}span[0]
+        final fun <get-span>(): dev.kotrace/Span // dev.kotrace/SpanContext.span.<get-span>|<get-span>(){}[0]
+
+    final fun restoreThreadContext(kotlin.coroutines/CoroutineContext, dev.kotrace/Span?) // dev.kotrace/SpanContext.restoreThreadContext|restoreThreadContext(kotlin.coroutines.CoroutineContext;dev.kotrace.Span?){}[0]
+    final fun updateThreadContext(kotlin.coroutines/CoroutineContext): dev.kotrace/Span? // dev.kotrace/SpanContext.updateThreadContext|updateThreadContext(kotlin.coroutines.CoroutineContext){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.kotrace/SpanContext> // dev.kotrace/SpanContext.Key|null[0]
+}
+
+final class dev.kotrace/TraceConfig : dev.kotrace/ThreadMirrorElement<dev.kotrace/TraceConfig?>, kotlin.coroutines/AbstractCoroutineContextElement { // dev.kotrace/TraceConfig|null[0]
+    constructor <init>(kotlin.collections/List<dev.kotrace.adapter/TraceAdapter>, kotlin/Int = ...) // dev.kotrace/TraceConfig.<init>|<init>(kotlin.collections.List<dev.kotrace.adapter.TraceAdapter>;kotlin.Int){}[0]
+
+    final val adapters // dev.kotrace/TraceConfig.adapters|{}adapters[0]
+        final fun <get-adapters>(): kotlin.collections/List<dev.kotrace.adapter/TraceAdapter> // dev.kotrace/TraceConfig.adapters.<get-adapters>|<get-adapters>(){}[0]
+    final val liveAdapters // dev.kotrace/TraceConfig.liveAdapters|{}liveAdapters[0]
+        final fun <get-liveAdapters>(): kotlin.collections/List<dev.kotrace.adapter/LiveAdapter> // dev.kotrace/TraceConfig.liveAdapters.<get-liveAdapters>|<get-liveAdapters>(){}[0]
+    final val maxEventsPerSpan // dev.kotrace/TraceConfig.maxEventsPerSpan|{}maxEventsPerSpan[0]
+        final fun <get-maxEventsPerSpan>(): kotlin/Int // dev.kotrace/TraceConfig.maxEventsPerSpan.<get-maxEventsPerSpan>|<get-maxEventsPerSpan>(){}[0]
+    final val reportAdapters // dev.kotrace/TraceConfig.reportAdapters|{}reportAdapters[0]
+        final fun <get-reportAdapters>(): kotlin.collections/List<dev.kotrace.adapter/ReportAdapter> // dev.kotrace/TraceConfig.reportAdapters.<get-reportAdapters>|<get-reportAdapters>(){}[0]
+
+    final fun restoreThreadContext(kotlin.coroutines/CoroutineContext, dev.kotrace/TraceConfig?) // dev.kotrace/TraceConfig.restoreThreadContext|restoreThreadContext(kotlin.coroutines.CoroutineContext;dev.kotrace.TraceConfig?){}[0]
+    final fun updateThreadContext(kotlin.coroutines/CoroutineContext): dev.kotrace/TraceConfig? // dev.kotrace/TraceConfig.updateThreadContext|updateThreadContext(kotlin.coroutines.CoroutineContext){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.kotrace/TraceConfig> // dev.kotrace/TraceConfig.Key|null[0]
+}
+
+final class dev.kotrace/TraceLink { // dev.kotrace/TraceLink|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.kotrace/TraceLink.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val attributes // dev.kotrace/TraceLink.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace/TraceLink.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val traceId // dev.kotrace/TraceLink.traceId|{}traceId[0]
+        final fun <get-traceId>(): kotlin/String // dev.kotrace/TraceLink.traceId.<get-traceId>|<get-traceId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kotrace/TraceLink.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace/TraceLink.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): dev.kotrace/TraceLink // dev.kotrace/TraceLink.copy|copy(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace/TraceLink.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kotrace/TraceLink.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kotrace/TraceLink.toString|toString(){}[0]
+}
+
+final class dev.kotrace/TraceOutcome { // dev.kotrace/TraceOutcome|null[0]
+    constructor <init>(dev.kotrace/TraceStatus, kotlin.collections/List<kotlin/Throwable> = ...) // dev.kotrace/TraceOutcome.<init>|<init>(dev.kotrace.TraceStatus;kotlin.collections.List<kotlin.Throwable>){}[0]
+
+    final val attached // dev.kotrace/TraceOutcome.attached|{}attached[0]
+        final fun <get-attached>(): kotlin.collections/List<kotlin/Throwable> // dev.kotrace/TraceOutcome.attached.<get-attached>|<get-attached>(){}[0]
+    final val status // dev.kotrace/TraceOutcome.status|{}status[0]
+        final fun <get-status>(): dev.kotrace/TraceStatus // dev.kotrace/TraceOutcome.status.<get-status>|<get-status>(){}[0]
+
+    final fun component1(): dev.kotrace/TraceStatus // dev.kotrace/TraceOutcome.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/Throwable> // dev.kotrace/TraceOutcome.component2|component2(){}[0]
+    final fun copy(dev.kotrace/TraceStatus = ..., kotlin.collections/List<kotlin/Throwable> = ...): dev.kotrace/TraceOutcome // dev.kotrace/TraceOutcome.copy|copy(dev.kotrace.TraceStatus;kotlin.collections.List<kotlin.Throwable>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kotrace/TraceOutcome.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kotrace/TraceOutcome.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kotrace/TraceOutcome.toString|toString(){}[0]
+}
+
+final object dev.kotrace/Kotrace { // dev.kotrace/Kotrace|null[0]
+    final fun install(kotlin.collections/List<dev.kotrace.adapter/TraceAdapter>, kotlin/Function1<kotlin/Any?, dev.kotrace/ReturnVerdict>? = ..., kotlin/Int = ..., kotlin/Function0<kotlin/String?>? = ...) // dev.kotrace/Kotrace.install|install(kotlin.collections.List<dev.kotrace.adapter.TraceAdapter>;kotlin.Function1<kotlin.Any?,dev.kotrace.ReturnVerdict>?;kotlin.Int;kotlin.Function0<kotlin.String?>?){}[0]
+    final fun install(kotlin/Function1<kotlin/Any?, dev.kotrace/ReturnVerdict>? = ..., kotlin/Int = ..., kotlin/Function0<kotlin/String?>? = ..., kotlin/Function0<kotlin.collections/List<dev.kotrace.adapter/TraceAdapter>>) // dev.kotrace/Kotrace.install|install(kotlin.Function1<kotlin.Any?,dev.kotrace.ReturnVerdict>?;kotlin.Int;kotlin.Function0<kotlin.String?>?;kotlin.Function0<kotlin.collections.List<dev.kotrace.adapter.TraceAdapter>>){}[0]
+    final fun installFaultHook(dev.kotrace.adapter/FaultHook) // dev.kotrace/Kotrace.installFaultHook|installFaultHook(dev.kotrace.adapter.FaultHook){}[0]
+    final fun resetForTest() // dev.kotrace/Kotrace.resetForTest|resetForTest(){}[0]
+    final fun strictWhenNotInstalled() // dev.kotrace/Kotrace.strictWhenNotInstalled|strictWhenNotInstalled(){}[0]
+}
+
+final const val dev.kotrace/TRACEPARENT_HEADER // dev.kotrace/TRACEPARENT_HEADER|{}TRACEPARENT_HEADER[0]
+    final fun <get-TRACEPARENT_HEADER>(): kotlin/String // dev.kotrace/TRACEPARENT_HEADER.<get-TRACEPARENT_HEADER>|<get-TRACEPARENT_HEADER>(){}[0]
+
+final val dev.kotrace.event/exception // dev.kotrace.event/exception|@dev.kotrace.Span{}exception[0]
+    final fun (dev.kotrace/Span).<get-exception>(): kotlin/Throwable? // dev.kotrace.event/exception.<get-exception>|<get-exception>@dev.kotrace.Span(){}[0]
+
+final fun (dev.kotrace.event/TraceRecord).dev.kotrace.event/toJson(): kotlin/String // dev.kotrace.event/toJson|toJson@dev.kotrace.event.TraceRecord(){}[0]
+final fun (dev.kotrace/Span).dev.kotrace.event/addException(kotlin/Throwable, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.kotrace.event/addException|addException@dev.kotrace.Span(kotlin.Throwable;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+final fun (dev.kotrace/Span).dev.kotrace.event/addNamed(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.kotrace.event/addNamed|addNamed@dev.kotrace.Span(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+final fun (dev.kotrace/Span).dev.kotrace.event/log(kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/String>) // dev.kotrace.event/log|log@dev.kotrace.Span(kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Boolean;kotlin.Function0<kotlin.String>){}[0]
+final fun (dev.kotrace/Span).dev.kotrace/toTraceparent(kotlin/Boolean = ...): kotlin/String // dev.kotrace/toTraceparent|toTraceparent@dev.kotrace.Span(kotlin.Boolean){}[0]
+final fun (dev.kotrace/SpanCollector).dev.kotrace.report/reportTrace(dev.kotrace/TraceStatus, kotlin.collections/List<kotlin/Throwable> = ...) // dev.kotrace.report/reportTrace|reportTrace@dev.kotrace.SpanCollector(dev.kotrace.TraceStatus;kotlin.collections.List<kotlin.Throwable>){}[0]
+final fun (kotlin.collections/List<dev.kotrace/Span>).dev.kotrace.report/renderTree(): kotlin/String // dev.kotrace.report/renderTree|renderTree@kotlin.collections.List<dev.kotrace.Span>(){}[0]
+final fun dev.kotrace.event/emitException(kotlin/Throwable, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.kotrace.event/emitException|emitException(kotlin.Throwable;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+final fun dev.kotrace.event/emitLog(kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/String>) // dev.kotrace.event/emitLog|emitLog(kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Boolean;kotlin.Function0<kotlin.String>){}[0]
+final fun dev.kotrace.event/emitNamed(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.kotrace.event/emitNamed|emitNamed(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+final fun dev.kotrace.internal/routeFault(kotlin/Throwable, dev.kotrace.adapter/FaultPhase?, kotlin/String?, kotlin/Throwable?) // dev.kotrace.internal/routeFault|routeFault(kotlin.Throwable;dev.kotrace.adapter.FaultPhase?;kotlin.String?;kotlin.Throwable?){}[0]
+final inline fun <#A: kotlin/Any?> dev.kotrace.bridge/runIsolated(dev.kotrace.adapter/FaultPhase?, kotlin/String? = ..., kotlin/Throwable? = ..., kotlin/Function1<kotlin/Throwable, #A>, kotlin/Function0<#A>): #A // dev.kotrace.bridge/runIsolated|runIsolated(dev.kotrace.adapter.FaultPhase?;kotlin.String?;kotlin.Throwable?;kotlin.Function1<kotlin.Throwable,0:0>;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+final suspend fun <#A: kotlin/Any?> dev.kotrace/span(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/List<dev.kotrace/TraceLink> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Function1<#A, dev.kotrace/TraceOutcome> = ..., kotlin/Function1<#A, dev.kotrace/ReturnVerdict> = ..., kotlin.coroutines/SuspendFunction0<#A>): #A // dev.kotrace/span|span(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.List<dev.kotrace.TraceLink>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Function1<0:0,dev.kotrace.TraceOutcome>;kotlin.Function1<0:0,dev.kotrace.ReturnVerdict>;kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]
+final suspend fun <#A: kotlin/Any?> dev.kotrace/withMirroredContext(kotlin/Function0<#A>): #A // dev.kotrace/withMirroredContext|withMirroredContext(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+final suspend fun <#A: kotlin/Any?> dev.kotrace/withScope(kotlin/String, kotlin.coroutines/SuspendFunction0<#A>): #A // dev.kotrace/withScope|withScope(kotlin.String;kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]
+final suspend fun dev.kotrace.event/attachException(kotlin/Throwable) // dev.kotrace.event/attachException|attachException(kotlin.Throwable){}[0]
+final suspend fun dev.kotrace/currentCollector(): dev.kotrace/SpanCollector? // dev.kotrace/currentCollector|currentCollector(){}[0]
+final suspend fun dev.kotrace/currentConfig(): dev.kotrace/TraceConfig? // dev.kotrace/currentConfig|currentConfig(){}[0]
+final suspend fun dev.kotrace/currentScopeId(): kotlin/String? // dev.kotrace/currentScopeId|currentScopeId(){}[0]
+final suspend fun dev.kotrace/currentSpan(): dev.kotrace/Span? // dev.kotrace/currentSpan|currentSpan(){}[0]

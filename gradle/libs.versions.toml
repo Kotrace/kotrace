@@ -1,5 +1,6 @@
 [versions]
-# The compiler. What the *published* artifacts require of a consumer is pinned separately, below.
+# The compiler. What the *published* JVM artifacts require of a consumer is pinned separately, below. An iOS consumer needs
+# this minor version or later: raising it raises that floor (ADR-048).
 kotlin = "2.4.10"
 # Consumer baseline (ADR-027): the Kotlin language/API level the published modules compile against, and the
 # stdlib version their POMs declare. A consumer on Kotlin 2.1+ can read this metadata; a newer stdlib wins by
@@ -38,6 +39,8 @@ androidMinSdk = "21"
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+# Common tests, at the compiler's version: never on a published classpath.
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
@@ -58,12 +61,13 @@ jmh-generator-annprocess = { module = "org.openjdk.jmh:jmh-generator-annprocess"
 kotlin-abi-tools = { module = "org.jetbrains.kotlin:abi-tools", version.ref = "kotlin" }
 kotlin-abi-tools-api = { module = "org.jetbrains.kotlin:abi-tools-api", version.ref = "kotlin" }
 android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
-# Build only (build-logic): the plugin APIs `kotrace.conventions` configures. The plugins themselves come from the
+# Build only (build-logic): the plugins `kotrace.conventions` configures. The plugins themselves come from the
 # build that applies it.
-kotlin-gradle-plugin-api = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin-api", version.ref = "kotlin" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
 
 [plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 android-library = { id = "com.android.library", version.ref = "agp" }

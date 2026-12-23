@@ -8,7 +8,7 @@ data model, the fan-out, or the boundary rules.
 
 ## 1. Scope, and what kotrace deliberately is not
 
-kotrace is a **tiny, in-process, coroutine-native span tracer** for Kotlin/JVM. It builds a per-flow tree
+kotrace is a **tiny, in-process, coroutine-native span tracer** for Kotlin on the JVM, Android and iOS. It builds a per-flow tree
 of spans over `CoroutineContext`, marks the failing path, and fans the finished tree out to consumer
 **adapters**, while emitting a **W3C `traceparent`** header so a client trace stitches to a backend one
 with **no OpenTelemetry SDK** on either side.
@@ -211,7 +211,7 @@ flowchart LR
 ## 3. Propagation and boundaries: four context elements
 
 kotrace hangs four things on the `CoroutineContext`, each a `ThreadContextElement` with a `ThreadLocal`
-mirror. The mirror is what lets **non-suspend code on a coroutine's thread** (an OkHttp factory, a Room
+mirror on the JVM. The mirror is what lets **non-suspend code on a coroutine's thread** (an OkHttp factory, a Room
 callback) read them without a `coroutineContext` handle.
 
 | Element | Carries | Read via | Decides |
@@ -225,10 +225,11 @@ These are **four separate boundaries**, decoupled on purpose: a span can have a 
 collector (untraced-but-identified); the configuration is orthogonal to both. Why a `ThreadContextElement` and not
 a bare `ThreadLocal`: a coroutine resumes on different threads, so the mirror must be re-established on every
 resume and restored on the way out; that is exactly the `updateThreadContext`/`restoreThreadContext`
-contract, which all four delegate to one internal `ThreadMirror`. That contract exists in coroutines for the JVM only,
-so what must work elsewhere does not depend on it: `span` reads the coroutine context, a span holds its own
-configuration override, and `withMirroredContext { }` mirrors the coroutine's four elements for one non-suspend block
-(ADR-047). `AbstractCoroutineContextElement` supplies
+contract, which all four delegate to one internal `ThreadMirror`. That contract exists in coroutines for the JVM only.
+Common code extends `ThreadMirrorElement`, an alias of it on the JVM and an interface nothing calls on iOS, so what must
+work there does not depend on it: `span` reads the coroutine context, a span holds its own configuration override, and
+`withMirroredContext { }` mirrors the coroutine's four elements for one non-suspend block. The `currentThread*` readers
+and the non-suspend bridge exist on the JVM only (ADR-047). `AbstractCoroutineContextElement` supplies
 only the `key` plumbing; it could be handwritten.
 
 ### `SpanCollector` is per-trace and ephemeral
@@ -517,7 +518,9 @@ the time at ingest. An adapter that needs another shape builds it from the recor
 
 ## 7. Integrations (separate modules)
 
-The core is pure Kotlin (`kotlinx-coroutines` only). Client/DB glue ships as opt-in modules so a Ktor or
+The core is pure Kotlin (`kotlinx-coroutines` only), a multiplatform library for the JVM and iOS whose platform needs are
+one internal file of `expect` declarations, `internal/Platform.kt` (ADR-048). The integrations below are for the JVM or
+Android. Client/DB glue ships as opt-in modules so a Ktor or
 pure-JVM consumer drags neither:
 
 - **`kotrace-okhttp`**: `TracingCallFactory` captures the flow's trace context at `newCall` **on the coroutine
@@ -662,7 +665,8 @@ The rules below hold everywhere; the decisions that set them are cited. When one
   untraced, a fault of kotrace's own included; only an armed `strictWhenNotInstalled` throws on purpose
   (ADR-011/034).
 - **An adapter's fault stays with that adapter.** It never reaches the traced code or another adapter; it reaches
-  the process-wide `FaultHook` (ADR-014/037). A JVM-fatal error always propagates.
+  the process-wide `FaultHook` (ADR-014/037). A fatal error always propagates: `isJvmFatal` on the JVM,
+  `OutOfMemoryError` on iOS (ADR-048).
 - **One report per auto-root, covering every root of its collector** (ADR-013/026).
 - **Delivery is synchronous.** `onLive` runs on the logging thread, `onReport` on the trace-ending thread; an emit
   from inside a live fan-out is stored, not fanned out again (ADR-025).
@@ -689,6 +693,8 @@ The rules below hold everywhere; the decisions that set them are cited. When one
 | `acceptsExplicitException = false` drops **every** `EXPLICIT` record from that adapter's report | an `addException` call the adapter did not ship live (one without its marker) is lost to it; only a single facade that marks every call makes the setting safe | ADR-040 |
 | `addException(e)` and a thrown `e` are separate lineages | reporting and rethrowing the same throwable gives two records | ADR-041 (rejected) |
 | A `TraceConfig` overlaid inside a trace moves live records only | the root's report still carries the overlaid spans to the root's adapters, and the overlay's receive no report; restrict an adapter with its policy | ADR-047 |
+| On iOS a bare `emit*` sees no `withScope` and no overlay | it takes the fallback scope and the installed adapters without an error; wrap it in `withMirroredContext { }` | ADR-047 |
+| An exception's class name differs by target | `java.lang.IllegalStateException` on the JVM is `kotlin.IllegalStateException` on iOS, so a backend grouping by it sees two | ADR-048 |
 | Links belong to the span that declares them | children, the parent and span-less records carry none | ADR-009, ADR-042 (rejected) |
 | A live record snapshots the span's attributes | a value `putAttribute` stamps later reaches the report only | ADR-001/032 |
 | The report is delivered for every status | each sink gates on `status` itself | ADR-013 |

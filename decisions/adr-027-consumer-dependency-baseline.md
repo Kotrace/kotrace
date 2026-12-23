@@ -102,3 +102,9 @@ against Android's API levels.
   `failOnWarning` and the POM were copied into each module's build file, which a new module (Ktor, a KMP target)
   could miss. `build-logic`'s `kotrace.conventions` now applies them to every module next to the plugins it uses;
   each POM description is the module's `description`.
+
+## Amendment (2026-12-23): the native artifacts have a floor of their own
+
+`languageVersion` lowers what a JVM consumer needs, not what an iOS one does: a native library carries the ABI version
+of the compiler that wrote it. An iOS consumer therefore needs Kotlin 2.4, the build's own compiler
+([ADR-048](adr-048-multiplatform-core-targets-and-artifacts.md)).

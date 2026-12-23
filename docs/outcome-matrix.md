@@ -5,7 +5,7 @@ against one live adapter and three report adapters and fails when a cell no long
 deliberate behavior change, and review the table's diff as the statement of that change:
 
 ```bash
-KOTRACE_UPDATE_DOCS=1 ./gradlew :test --tests '*OutcomeMatrixTest' --rerun
+KOTRACE_UPDATE_DOCS=1 ./gradlew :jvmTest --tests '*OutcomeMatrixTest' --rerun
 ```
 
 Read the columns as:
