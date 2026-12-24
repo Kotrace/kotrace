@@ -19,8 +19,8 @@ import kotlin.concurrent.Volatile
  * As a [List] it is read-only: its mutators throw, so the [Span.events] view cannot be cast back into a writer.
  */
 internal class EventTimeline : AbstractList<SpanEvent>(), RandomAccess {
-    /** Serializes appends; the owning [Span] guards its dropped count with it too. */
-    val lock = Lock()
+    /** Serializes appends, and what an append's caller does about a discarded event. */
+    private val lock = Lock()
 
     @Volatile private var events: Array<SpanEvent> = NO_EVENTS
 
@@ -40,8 +40,16 @@ internal class EventTimeline : AbstractList<SpanEvent>(), RandomAccess {
         return if (current.isEmpty()) emptyList() else Snapshot(current)
     }
 
-    /** Appends [event], discarding one older event first when the timeline holds [maxEvents]. Whether it discarded. */
-    fun append(event: SpanEvent, maxEvents: Int): Boolean = lock.withLock {
+    /**
+     * Appends [event], discarding one older event first when the timeline holds [maxEvents]. [onDiscard] then runs
+     * under the same lock, so a caller's count of discards needs no second one; it must not append.
+     */
+    inline fun append(event: SpanEvent, maxEvents: Int, onDiscard: () -> Unit) {
+        lock.withLock { if (appendLocked(event, maxEvents)) onDiscard() }
+    }
+
+    /** The append itself, called holding [lock]. Whether it discarded an event. */
+    private fun appendLocked(event: SpanEvent, maxEvents: Int): Boolean {
         val current = events
         val evicting = current.size >= maxEvents
         val next: Array<SpanEvent?>
@@ -58,7 +66,7 @@ internal class EventTimeline : AbstractList<SpanEvent>(), RandomAccess {
         if (event is NamedEvent) namedCount++
         @Suppress("UNCHECKED_CAST")
         events = next as Array<SpanEvent>
-        evicting
+        return evicting
     }
 
     /** The oldest [NamedEvent], else the oldest log, else the oldest exception, in one pass. */

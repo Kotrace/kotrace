@@ -8,12 +8,10 @@ import dev.kotrace.event.SpanEvent
 import dev.kotrace.internal.concurrentMap
 import dev.kotrace.internal.readOnlyList
 import dev.kotrace.internal.readOnlyMap
-import dev.kotrace.internal.withLock
 import dev.kotrace.report.reportTrace
-import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
 
 /**
  * The outcome of the work performed within a [Span]: [OK], [ERROR] for a failure, or [CANCELLED] when its own
@@ -171,13 +169,13 @@ class Span internal constructor(
     @UnredactedTraceRead
     val events: List<SpanEvent> get() = readOnlyList(eventBuffer)
 
-    private val dropped = AtomicInt(0)
+    @Volatile private var dropped = 0
 
     /**
      * How many events this span has discarded to stay within [maxEvents] (ADR-029), also stamped as an attribute
      * under [EVENTS_DROPPED_ATTRIBUTE] so a record shows the timeline is incomplete.
      */
-    val droppedEvents: Int get() = dropped.load()
+    val droppedEvents: Int get() = dropped
 
     /**
      * Appends [event], keeping the timeline within [maxEvents] (ADR-029): past it [EventTimeline] discards the oldest
@@ -185,9 +183,12 @@ class Span internal constructor(
      * newest one, the escaping one.
      */
     internal fun appendEvent(event: SpanEvent) {
-        if (!eventBuffer.append(event, maxEvents)) return
-        // Serialized, so the attribute never steps back to a smaller count than a racing drop already wrote.
-        eventBuffer.lock.withLock { putAttribute(EVENTS_DROPPED_ATTRIBUTE, dropped.incrementAndFetch().toString()) }
+        eventBuffer.append(event, maxEvents) {
+            // Under the append's lock, so the attribute never steps back to a smaller count than a racing drop wrote.
+            val count = dropped + 1
+            dropped = count
+            putAttribute(EVENTS_DROPPED_ATTRIBUTE, count.toString())
+        }
     }
 
     companion object {
