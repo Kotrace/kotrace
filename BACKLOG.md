@@ -16,11 +16,7 @@ git remembers. Ids are positional and reused as items are deleted, so **do not c
 
 ### Bugs
 
-- **B01: a parallel `./gradlew build` can fail in `:kotrace-room:lintAnalyzeDebugAndroidTest`.** Lint reads the
-  sources KSP generates for the unit tests (`AccountDatabase_Impl.kt`) without depending on
-  `kspDebugUnitTestKotlin`, so when that task reruns at the same time lint meets a missing file
-  (`FileNotFoundException`). A second run passes. **Cost:** a false failure, only after a change that makes KSP
-  rerun; published artifacts are unaffected. **Fix:** order the lint task after the KSP task.
+_None open._
 
 ### Debt
 

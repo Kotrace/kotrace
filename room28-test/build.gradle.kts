@@ -25,6 +25,11 @@ android {
     sourceSets.named("test") { kotlin.srcDir("../kotrace-room/src/testDatabase/kotlin") }
 }
 
+// Lint reads KSP's output undeclared, as in `:kotrace-room`.
+tasks.named { it.startsWith("lint") && "Analyze" in it }.configureEach {
+    mustRunAfter(tasks.named { it.startsWith("ksp") })
+}
+
 dependencies {
     testImplementation(project(":kotrace-room"))
     testImplementation(libs.room28.runtime)

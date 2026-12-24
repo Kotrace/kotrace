@@ -44,6 +44,12 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
+// Lint indexes every Kotlin file under the module, `build` included, without declaring it: run beside KSP, it can
+// list a generated file and then find it gone.
+tasks.named { it.startsWith("lint") && "Analyze" in it }.configureEach {
+    mustRunAfter(tasks.named { it.startsWith("ksp") })
+}
+
 dependencies {
     // Core types are on the callback's surface, so the core is `api`. Room is `compileOnly`: the consumer brings
     // its own room-runtime, and this module must not pin its version.
