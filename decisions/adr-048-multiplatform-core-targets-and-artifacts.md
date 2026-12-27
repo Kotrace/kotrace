@@ -1,7 +1,7 @@
 # ADR-048: The core is a Kotlin Multiplatform library for the JVM and iOS
 
 - **Date:** 2026-12-23
-- **Status:** Accepted (implemented, unreleased: 0.10.0)
+- **Status:** Accepted (implemented in 0.10.0)
 - **Affects:**
   - the core's build, source layout and published artifacts; `kotrace-okhttp` and `kotrace-room` stay as they are;
   - the public `expect interface ThreadMirrorElement<S>` of ADR-047;
