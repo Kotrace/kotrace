@@ -20,8 +20,7 @@ kotlin {
             api(libs.ktor.client.core)
         }
         // `:ktor3-test` compiles `commonTest`, `jvmTest` and `iosTest` against the newest Ktor 3: a dependency added here
-        // goes there too. `floorTest` holds what differs on the floor, and is this module's alone.
-        commonTest { kotlin.srcDir("src/floorTest/kotlin") }
+        // goes there too.
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)

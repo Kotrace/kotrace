@@ -178,7 +178,7 @@ support. A newer version in your build wins through normal dependency resolution
 | Kotlin (your compiler), iOS | 2.4 (a native library is readable only from the version that built it) |
 | `kotlinx-coroutines-core` | 1.10.2 |
 | OkHttp (`kotrace-okhttp`) | 4.12.0 (the tests also run on 5.x) |
-| Ktor (`kotrace-ktor-client`) | 3.0.0 (the tests also run on the newest 3.x) |
+| Ktor (`kotrace-ktor-client`) | 3.2.1 (the tests also run on the newest 3.x) |
 | Room (`kotrace-room`) | 2.6.1 (`compileOnly`: your own version is used; the real-database tests also run on 2.8.4) |
 | Android `minSdk` | 21 (`kotrace-room` declares it; the core, `kotrace-okhttp` and `kotrace-ktor-client` call no newer Android API) |
 | Java (JVM modules) | 11, bytecode and API |
@@ -453,9 +453,9 @@ val client = HttpClient {
 }
 ```
 
-**What a span measures.** From Ktor 3.2 on, `client.get()` reads the whole body before its span ends, so the span
-includes the download and records a failure there. On Ktor 3.0 and 3.1, and with `prepareGet().execute { }`, it ends at
-the response headers, and a failed read is recorded by the span around it.
+**What a span measures.** `client.get()` reads the whole body before its span ends, so the span includes the download
+and records a failure there. With `prepareGet().execute { }` it ends at the response headers, and a failed read is
+recorded by the span around it.
 
 **Failures.** The caller gets the exception it would get without the plugin. A request timeout is recorded as Ktor's
 `HttpRequestTimeoutException` and ends the span `ERROR`; a call its caller cancelled ends `CANCELLED` with no record.

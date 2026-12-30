@@ -1,7 +1,7 @@
 # ADR-049: `kotrace-ktor-client` opens one span per attempt, in Ktor's send pipeline
 
 - **Date:** 2026-12-27
-- **Status:** Accepted (implemented in 0.11.0, unreleased)
+- **Status:** Accepted (implemented in 0.11.0, unreleased; the Ktor floor moved from 3.0.0 to 3.2.1 on 2026-12-30)
 - **Affects:**
   - a new published module, `kotrace-ktor-client`, for the JVM, Android and iOS, in the BOM;
   - its public API in `dev.kotrace.ktor.client`: `HttpClientTracing`, `HttpClientTracingConfig` and `HttpClientSpan`.
@@ -72,10 +72,9 @@ An application that wants a lone call traced wraps it in `span`, as it does for 
 - **`http.status`** is stamped when the response headers arrive, so a body that fails halfway still leaves the code.
 - **One sensitive breadcrumb** when the request is over, with the method, path, code and time, and the message of a
   failure. It holds the path, so it is `sensitive`, like the `BASIC` level of `kotrace-okhttp`.
-- **Duration is what the send pipeline waits for,** which depends on Ktor. From 3.2 on, `client.get()` reads the whole
-  body inside the pipeline, so its span includes the download and a failure there is recorded on it. On 3.0 and 3.1 Ktor
-  reads it after the pipeline returned, so the span ends at the headers and the caller's span records the failure. With
-  `prepareGet().execute { }` the span ends at the headers on every version.
+- **Duration is what the send pipeline waits for.** `client.get()` reads the whole body inside the pipeline, so its
+  span includes the download and a failure there is recorded on it. With `prepareGet().execute { }` the span ends at the
+  headers, and the caller's span records a failed read.
 
 ### A failure is recorded as its cause, and rethrown as it was
 
@@ -119,9 +118,12 @@ val client = HttpClient {
 - **Targets are the core's:** `jvm`, `iosArm64` and `iosSimulatorArm64`, all code in `commonMain`. It goes through
   `kotrace.conventions`, with ABI dumps for both sides. The BOM lists `kotrace-ktor-client` and
   `kotrace-ktor-client-jvm`, as it does for the core.
-- **The floor is Ktor 3.0.0,** at `api` scope, since `HttpRequestBuilder` is on the surface. Its own requirements are
-  below the floors kotrace already has. `check` also runs the tests on the newest Ktor 3: `:ktor3-test`, unpublished,
-  compiles them with it and links the library as built for the floor, on the JVM and iOS.
+- **The floor is Ktor 3.2.1,** at `api` scope, since `HttpRequestBuilder` is on the surface. Before 3.2, Ktor reads the
+  body of a `get()` after the send pipeline returned, so the same call would end its span at the headers. 3.2.0 itself
+  ships a class that an Android app with a `minSdk` below 30 cannot dex (`io.ktor.client.plugins.Messages`), and
+  kotrace's own floor is 21. What 3.2.1 requires is within the floors kotrace already has. `check` also runs the tests
+  on the newest Ktor 3: `:ktor3-test`, unpublished, compiles them with it and links the library as built for the floor,
+  on the JVM and iOS.
 
 ### Left out of the first version
 
@@ -146,8 +148,8 @@ the breadcrumb, the strict check, the shared constant, a collector without a spa
 
 The implementation then found what the trial had missed:
 
-- **`get()` ends its span at the headers before Ktor 3.2.** The trial printed the durations and nobody compared them;
-  the tests now pin both behaviors.
+- **`get()` ends its span at the headers before Ktor 3.2.** The trial printed the durations and nobody compared them.
+  The floor is above that change, so one rule holds, and a test pins it.
 - **An armed strict check replaced the exception of a failed call,** since a failure the span classifies from a returned
   value gives it no exception to ride. The plugin keeps the original outside the span.
 - **`sse { }` and `webSocketSession()` are never traced,** as described under "Only inside a trace".
@@ -170,9 +172,10 @@ server-sent events gave the same messages and close code with and without a span
   exception with tracing on.
 - **Move `HttpSpan` to the core and share it: rejected for now.** It breaks `kotrace-okhttp` consumers for one constant.
   A third HTTP integration would reopen the question.
-- **Floor at Ktor 3.2: rejected.** It would make the duration of `get()` one rule instead of two, and its requirements
-  are within kotrace's floors, but it shuts out 3.0 and 3.1 for a difference the documentation can state. From 3.3.0 on,
-  Ktor would also raise a consumer's `kotlin-stdlib` above kotrace's own floor of 2.2.0.
+- **Floor at Ktor 3.0.0: rejected.** It would admit 3.0 and 3.1, at the price of two rules for what the span of a
+  `get()` measures and where a failed download is recorded. No application uses the module yet, so nobody is shut out.
+- **Floor at Ktor 3.3 or later: rejected.** It gains nothing, and raises a consumer's `kotlin-stdlib` above kotrace's
+  own floor of 2.2.0.
 
 ## Consequences
 

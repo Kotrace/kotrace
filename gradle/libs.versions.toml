@@ -16,8 +16,9 @@ junit = "4.13.2"
 okhttp = "4.12.0"
 # Test only: the newest OkHttp major, which `:kotrace-okhttp:testOkHttp5` runs the same compiled tests against.
 okhttp5Test = "5.5.0"
-# A consumer floor (ADR-049), on every target: `kotrace-ktor-client` is compiled and tested against it.
-ktor = "3.0.0"
+# A consumer floor (ADR-049), on every target: `kotrace-ktor-client` is compiled and tested against it. Not 3.2.0: an
+# Android app with a `minSdk` below 30 cannot dex it.
+ktor = "3.2.1"
 # Test only: the newest Ktor 3, which `:ktor3-test` compiles and runs the same tests against.
 ktor3Test = "3.6.3"
 mockk = "1.14.11"

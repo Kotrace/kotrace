@@ -275,12 +275,12 @@ class HttpClientTracingTest {
         assertTrue(flow.spans.none { span -> "alice" in span.name || span.attributes.values.any { "alice" in it } })
     }
 
-    @Test fun getIncludesTheBodyFromKtor32AndPrepareGetEndsAtTheHeaders() = test {
+    @Test fun getIncludesTheBodyAndPrepareGetEndsAtTheHeaders() = test {
         val client = client { _, _ -> respond(body { delay(BODY_MILLIS) }) }
 
         val whole = flow { client.get("http://host/a").bodyAsText() }
         assertEquals("ab", whole.result.getOrThrow())
-        assertEquals(GET_READS_THE_BODY_IN_THE_PIPELINE, whole.http.single().durationMillis() >= BODY_MILLIS)
+        assertTrue(whole.http.single().durationMillis() >= BODY_MILLIS)
 
         val streamed = flow {
             client.prepareGet("http://host/a").execute { response ->
@@ -291,7 +291,7 @@ class HttpClientTracingTest {
         assertEquals("ab", streamed.result.getOrThrow())
     }
 
-    @Test fun aBodyThatFailsHalfwayLeavesTheCodeAndIsRecordedWhereItIsRead() = test {
+    @Test fun aBodyThatFailsHalfwayLeavesTheCodeAndFailsTheSpan() = test {
         val client = client { _, _ -> respond(body { throw IOException("reset") }) }
 
         val flow = flow { client.get("http://host/a").bodyAsText() }
@@ -300,14 +300,9 @@ class HttpClientTracingTest {
         val http = flow.http.single()
         assertEquals("200", http.attributes[HttpClientSpan.STATUS])
         assertEquals(SpanStatus.ERROR, flow.root.status)
-        if (GET_READS_THE_BODY_IN_THE_PIPELINE) {
-            assertEquals(SpanStatus.ERROR, http.status)
-            assertTrue(sink.exceptions.any { it.operation == "http GET" })
-            assertTrue(sink.logs.single().message.startsWith("✗ 200 GET /a: "), sink.logs.single().message)
-        } else {
-            assertEquals(SpanStatus.OK, http.status)
-            assertEquals(setOf<String?>("flow"), sink.exceptions.map { it.operation }.toSet())
-        }
+        assertEquals(SpanStatus.ERROR, http.status)
+        assertTrue(sink.exceptions.any { it.operation == "http GET" })
+        assertTrue(sink.logs.single().message.startsWith("✗ 200 GET /a: "), sink.logs.single().message)
     }
 
     // Failures and cancellation

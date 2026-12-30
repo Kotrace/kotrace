@@ -28,7 +28,7 @@ This repository is a Kotlin Multiplatform tracing library for the JVM, Android a
     `threadFlag`).
   - Core tests in `src/jvmTest` mirror these packages; `src/commonTest` holds the contract every target keeps. A feature-local `internal` helper stays in its feature's package.
 - `kotrace-okhttp`: OkHttp integration. Keep HTTP dependencies out of core.
-- `kotrace-ktor-client`: Ktor client integration, Kotlin Multiplatform for the core's targets, all in `commonMain` (ADR-049). `src/floorTest` holds the test values that differ on the Ktor floor.
+- `kotrace-ktor-client`: Ktor client integration, Kotlin Multiplatform for the core's targets, all in `commonMain` (ADR-049).
 - `ktor3-test`: unpublished; compiles `kotrace-ktor-client`'s tests with the newest Ktor 3, on the JVM and iOS. Edit those tests in `kotrace-ktor-client`.
 - `kotrace-room`: Android Room integration. Keep Android dependencies out of core and OkHttp.
 - `kotrace-bom`: Maven BOM.

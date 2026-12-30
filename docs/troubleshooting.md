@@ -134,8 +134,8 @@ timeline, reports it twice.
   for `sse { }` (README § Using with Ktor). A response served by `HttpCache` sent no request, so it has no span.
 - **A Ktor call shows several HTTP spans, some `ERROR`, under an `OK` trace.** Each request sent has its own: a retry, a
   redirect hop, a token refresh. Count traces, not HTTP spans, to count calls.
-- **A Ktor HTTP span is shorter than the call.** On Ktor 3.0 and 3.1, and with `prepareGet().execute { }`, it ends at
-  the response headers; the body is read after it (ADR-049).
+- **A Ktor HTTP span is shorter than the call.** With `prepareGet().execute { }` it ends at the response headers;
+  the body is read after it. The span of a `client.get()` includes the download (ADR-049).
 - **A record has a `scope_id` but no `trace_id`.** It was emitted outside any span, inside a `withScope` or under the
   installed fallback scope (ADR-010/038).
 - **On iOS a span-less record lacks its `withScope` id,** or carries the fallback's. Wrap the emit in

@@ -48,9 +48,9 @@ import kotlin.time.TimeSource
  *   the span `ERROR`; a redirect is not a failure.
  * - One **sensitive** breadcrumb when the request is over, with the method, path, code and time: the path can hold user
  *   data. The span's name never holds it ([HttpClientTracingConfig.spanName]).
- * - What the send pipeline waits for. From Ktor 3.2 on, `client.get()` reads the whole body inside it, so its span
- *   includes the download and records a failure there. On Ktor 3.0 and 3.1, and with `prepareGet().execute { }` or
- *   `webSocket { }`, the span ends at the response headers.
+ * - What the send pipeline waits for. `client.get()` reads the whole body inside it, so its span includes the download
+ *   and records a failure there. With `prepareGet().execute { }` or `webSocket { }`, the span ends at the response
+ *   headers.
  *
  * **It only observes.** The caller receives the response or the exception it would without the plugin. A request
  * timeout reaches the send pipeline as a `CancellationException` whose cause is the timeout: the span records the cause

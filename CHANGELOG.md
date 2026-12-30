@@ -9,7 +9,8 @@ in [DECISIONS.md](DECISIONS.md). A binary-breaking change bumps the version and 
 **Added**
 
 - `kotrace-ktor-client`, for the JVM, Android and iOS: `install(HttpClientTracing)` on a Ktor client opens one HTTP span
-  per request sent inside a trace and writes its `traceparent` (ADR-049). It needs Ktor 3.0 or later. The BOM lists it.
+  per request sent inside a trace and writes its `traceparent` (ADR-049). It needs Ktor 3.2.1 or later. The BOM
+  lists it.
 
 No binary change: 0.10.0 consumers link unchanged.
 

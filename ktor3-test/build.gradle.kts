@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
 
-// Never published. `kotrace-ktor-client` compiles and tests against its Ktor 3.0.0 floor (ADR-049); an app on a newer
+// Never published. `kotrace-ktor-client` compiles and tests against its Ktor 3.2.1 floor (ADR-049); an app on a newer
 // Ktor 3 runs that same library with its own Ktor. So this module compiles the library's tests with the newest one and
 // links them to the library as built for the floor, on the JVM and on iOS, and `check` runs both.
 kotlin {
