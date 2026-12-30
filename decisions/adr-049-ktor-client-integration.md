@@ -1,7 +1,7 @@
 # ADR-049: `kotrace-ktor-client` opens one span per attempt, in Ktor's send pipeline
 
 - **Date:** 2026-12-27
-- **Status:** Accepted (implemented in 0.11.0, unreleased; the Ktor floor moved from 3.0.0 to 3.2.1 on 2026-12-30)
+- **Status:** Accepted (implemented in 0.11.0; the Ktor floor moved from 3.0.0 to 3.2.1 on 2026-12-30)
 - **Affects:**
   - a new published module, `kotrace-ktor-client`, for the JVM, Android and iOS, in the BOM;
   - its public API in `dev.kotrace.ktor.client`: `HttpClientTracing`, `HttpClientTracingConfig` and `HttpClientSpan`.
