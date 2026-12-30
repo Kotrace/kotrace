@@ -96,5 +96,5 @@ These hold for every comment, KDoc, string, test name and Markdown file.
 - Observability is proactive: add fault reporting where data would be lost, without waiting for the symptom.
 - Commit and push only when asked. Keep history to a few themed commits, each building; rewrite only unpushed
   history.
-- Camailux (`../Camailux/android`, the binding in `platform-sdk`, module `core/trace/kotrace`) is the reference
+- Camailux (`../Camailux/android`, the binding in `infra`, modules `core/infra/tracing`) is the reference
   consumer. Change it only when asked. "Camailux does not use X" does not mean X is unneeded.

@@ -20,6 +20,9 @@ kotlin {
 
 dependencies {
     implementation(project(":"))
+    implementation(project(":kotrace-ktor-client"))
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.server.cio)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.jmh.core)
     annotationProcessor(libs.jmh.generator.annprocess)

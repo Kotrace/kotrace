@@ -1,15 +1,16 @@
 # Bộ benchmark kotrace
 
 Đo độ trễ, allocation và cách chi phí tracing tăng theo số event, hình dạng cây, số adapter và cạnh tranh
-giữa coroutine. Phạm vi là JVM core trên HotSpot: kết quả không suy rộng thành hiệu năng Android ART, OkHttp
-network hay Room database. Số liệu hiện hành nằm trong [README](../README.md#performance) và run gần nhất
-trong [`benchmarks/results/20261102-fixed`](../benchmarks/results/20261102-fixed/analysis.md).
+giữa coroutine. Phạm vi là JVM core và plugin Ktor client trên HotSpot: kết quả không suy rộng thành hiệu năng Android
+ART, iOS, OkHttp network hay Room database. Số liệu hiện hành nằm trong [README](../README.md#performance), run gần nhất
+của core trong [`20261102-fixed`](../benchmarks/results/20261102-fixed/analysis.md) và của plugin Ktor trong
+[`20261230-ktor-client`](../benchmarks/results/20261230-ktor-client/analysis.md).
 
 ## Cấu trúc
 
-Module `:benchmarks` không publish, phụ thuộc core bằng `project(":")`; JMH không vào dependency của core hay
+Module `:benchmarks` không publish, phụ thuộc core và `kotrace-ktor-client` bằng `project(…)`; JMH không vào dependency của core hay
 BOM. Harness viết bằng Java với annotation processor chính thức của JMH, workload gọi API suspend viết bằng
-Kotlin trong `BenchmarkSupport.kt`. Benchmark chạy trong JVM fork riêng qua `BenchmarkMain`, không trong JUnit
+Kotlin trong `BenchmarkSupport.kt`, `CrashSinkSupport.kt` và `KtorSupport.kt`. Benchmark chạy trong JVM fork riêng qua `BenchmarkMain`, không trong JUnit
 hay IDE. `BenchmarkPreflightTest` kiểm tra workload trước khi đo và chạy trong `./gradlew build`.
 
 ## Workload
@@ -33,6 +34,8 @@ một batch ghi N event, như định nghĩa trong từng benchmark.
 | `FailureBenchmark` | lỗi leo qua chuỗi span so với throw/catch coroutine thuần | độ sâu 1, 8, 32 |
 | `ConcurrencyBenchmark` | 100 log mỗi worker trên dispatcher 4 thread | worker 1, 4, 16; không tracing, span chung dưới cap, span chung với cap mặc định, mỗi worker một child span |
 | `SinkLatencyBenchmark` | thời gian ứng dụng chờ một live sink chặn 1 ms mỗi record (SampleTime) | 1, 10 record |
+| `KtorClientBenchmark` | một `client.get()` trả lời trong bộ nhớ | có hoặc không plugin; ngoài trace, trong span, trong span có adapter đọc log |
+| `KtorLoopbackBenchmark` | cùng request qua 127.0.0.1, để có tỷ lệ so sánh | có hoặc không plugin |
 
 Report trên fixture dựng sẵn được gắn nhãn warm-message: lazy message đã resolve ở lần report đầu. Retained
 heap (bộ nhớ một trace mở giữ lại) chưa được đo; số allocation của JMH không thay cho nó.

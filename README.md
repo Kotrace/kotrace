@@ -246,6 +246,10 @@ past the cap included, since it discards and appends in the same copy: 2,000 log
 cap of 100, 307 µs at the default 1,000 and 321 µs with nothing discarded, and the same 16 workers past the
 default cap take 620 µs. Appends are serialized, so the cap holds exactly under concurrent writers.
 
+`HttpClientTracing` adds about 3 µs and 3.6 KiB to a Ktor request sent inside a span, and nothing measurable to one sent
+outside a trace. The same request over 127.0.0.1 takes about 205 µs, so the plugin is below that measurement's noise
+([Ktor run](benchmarks/results/20261230-ktor-client/analysis.md), 2026-12-30, 0.11.0).
+
 Live adapters are synchronous and therefore apply backpressure directly to the traced operation. In the
 synthetic 1 ms blocking-sink workload, one event measured 1.53 ms at p50 and 2.82 ms at p99; ten events
 measured 15.32 ms at p50 and 21.82 ms at p99. An adapter that performs I/O should enqueue onto its own

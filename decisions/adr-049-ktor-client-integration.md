@@ -196,9 +196,16 @@ server-sent events gave the same messages and close code with and without a span
   delivers the live `Throwable` to an adapter, so a crash sink can receive a query string. That is already true of any
   span around a Ktor call; the module's documentation must say it.
 
+## Checked after the release
+
+- **Ktor's Android engine behaves as the others do.** The socket tests pass on it on the JVM, and on Android 9 and
+  API 37 emulators over the platform's own `HttpURLConnection`, with Ktor 3.2.1 and 3.6.3. It has no WebSockets.
+- **The plugin adds about 3 µs and 3.6 KiB to a request inside a span,** and nothing measurable outside a trace
+  ([run](../benchmarks/results/20261230-ktor-client/analysis.md), on HotSpot).
+
 ## Not covered
 
-A physical iPhone, Ktor's Android engine, and the cost per call.
+A physical iPhone, and the cost per call on Android and iOS.
 
 ---
 

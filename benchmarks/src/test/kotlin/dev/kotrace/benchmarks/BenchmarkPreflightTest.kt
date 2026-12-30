@@ -114,4 +114,25 @@ class BenchmarkPreflightTest {
             }
         }
     }
+
+    @Test
+    fun ktorRequestsDifferOnlyInWhatThePluginAdds() {
+        listOf("NO_TRACE" to 0, "SPAN" to 2, "SPAN_LOG" to 2).forEach { (context, tracedSpans) ->
+            listOf(false, true).forEach { plugin ->
+                KtorSession(plugin, context, "MEMORY").use { session ->
+                    repeat(3) { assertEquals(2, session.call()) }
+                    val traced = plugin && tracedSpans > 0
+                    assertEquals(if (traced) tracedSpans else minOf(tracedSpans, 1), session.spans)
+                    assertEquals(traced, session.traceparent != null)
+                    assertEquals(if (plugin && context == "SPAN_LOG") 3 else 0, session.lines)
+                }
+            }
+        }
+        listOf(false, true).forEach { plugin ->
+            KtorSession(plugin, "SPAN", "LOOPBACK").use { session ->
+                assertEquals(2, session.call())
+                assertEquals(if (plugin) 2 else 1, session.spans)
+            }
+        }
+    }
 }
