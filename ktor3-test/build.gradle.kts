@@ -30,6 +30,7 @@ kotlin {
             dependencies {
                 implementation(libs.junit)
                 implementation(libs.ktor3.client.okhttp)
+                implementation(libs.ktor3.client.android)
                 implementation(project(":kotrace-okhttp"))
             }
         }

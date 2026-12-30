@@ -34,6 +34,7 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.junit)
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.ktor.client.android)
             // The status key both HTTP integrations share.
             implementation(project(":kotrace-okhttp"))
         }
