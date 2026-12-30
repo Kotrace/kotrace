@@ -1,12 +1,12 @@
 # ADR-049: `kotrace-ktor-client` opens one span per attempt, in Ktor's send pipeline
 
 - **Date:** 2026-12-27
-- **Status:** Proposed
+- **Status:** Accepted (implemented in 0.11.0, unreleased)
 - **Affects:**
   - a new published module, `kotrace-ktor-client`, for the JVM, Android and iOS, in the BOM;
   - its public API in `dev.kotrace.ktor.client`: `HttpClientTracing`, `HttpClientTracingConfig` and `HttpClientSpan`.
 
-  The core and `kotrace-okhttp` do not change. The module is additive and joins the next unreleased version.
+  The core and `kotrace-okhttp` do not change. The module is additive and joins 0.11.0.
 - **Builds on:** [ADR-021](adr-021-http-span-name-no-url-path.md) (the span name),
   [ADR-022](adr-022-cancellation-vs-failure.md) and [ADR-044](adr-044-span-records-in-the-report.md) (cancellation
   versus failure), [ADR-023](adr-023-okhttp-trace-handoff.md) (one span per execution, instrumentation only observes),
@@ -43,7 +43,7 @@ Nothing tells the application which one it got.
   children of the caller's span.
 - **A response served by `HttpCache` without a request opens no span.** The cache answers before that phase.
 - **Each request carries its own `traceparent`,** set on the request builder. A header the caller set is replaced, or
-  removed when the trace id is not a W3C one, as in `kotrace-okhttp`.
+  removed when the trace id is not a W3C one, as in `kotrace-okhttp`, which leaves a non-sensitive log saying so.
 
 ### Only inside a trace
 
@@ -57,6 +57,11 @@ Opening a root would be wrong for Ktor in two ways:
   succeeds. Backlog D04 describes the milder OkHttp form, which needs a live adapter and failing uploads.
 - **It would split one call into several traces,** one for each retry or redirect hop.
 
+**Two of Ktor's own calls are outside a trace for this rule:** `sse { }` and `webSocketSession()` launch their request
+in the client's scope, so the caller's context never reaches the plugin. The plugin has no hook that runs in the
+caller's coroutine for them. The request passes untouched, and keeps a `traceparent` the caller set by hand.
+`webSocket { }` sends from the caller's coroutine and is traced.
+
 An application that wants a lone call traced wraps it in `span`, as it does for any other work.
 
 ### What the span records
@@ -65,11 +70,12 @@ An application that wants a lone call traced wraps it in `span`, as it does for 
 - **Status:** `ERROR` for a response code of 400 or more. A redirect hop is not a failure, so a 3xx is `OK`. This
   follows from one span per attempt: in `kotrace-okhttp`, OkHttp follows redirects inside the span.
 - **`http.status`** is stamped when the response headers arrive, so a body that fails halfway still leaves the code.
-- **One sensitive breadcrumb** with the method, path, code and time. It holds the path, so it is `sensitive`, like the
-  `BASIC` level of `kotrace-okhttp`.
-- **Duration is what the pipeline waits for.** `client.get()` reads the whole body before it returns, so its span
-  includes the download, and a failure there is recorded on it. With `prepareGet().execute { }` the span ends at the
-  headers.
+- **One sensitive breadcrumb** when the request is over, with the method, path, code and time, and the message of a
+  failure. It holds the path, so it is `sensitive`, like the `BASIC` level of `kotrace-okhttp`.
+- **Duration is what the send pipeline waits for,** which depends on Ktor. From 3.2 on, `client.get()` reads the whole
+  body inside the pipeline, so its span includes the download and a failure there is recorded on it. On 3.0 and 3.1 Ktor
+  reads it after the pipeline returned, so the span ends at the headers and the caller's span records the failure. With
+  `prepareGet().execute { }` the span ends at the headers on every version.
 
 ### A failure is recorded as its cause, and rethrown as it was
 
@@ -87,7 +93,8 @@ An application that wants a lone call traced wraps it in `span`, as it does for 
 
 - Every telemetry step runs under `runIsolated` with `FaultPhase.HTTP` and a stable name (`http.span_name`,
   `http.response.log`). A throwing `spanName` falls back to the default name. As in ADR-035, only an armed strict check
-  can fail the call, and the response is then closed.
+  can fail the call, and the response is then closed. A call that already failed keeps its own exception, held outside
+  the span.
 - The span keeps the `TraceConfig` override it opened under (ADR-047), so the plugin mirrors nothing.
 
 ### The public surface
@@ -113,8 +120,8 @@ val client = HttpClient {
   `kotrace.conventions`, with ABI dumps for both sides. The BOM lists `kotrace-ktor-client` and
   `kotrace-ktor-client-jvm`, as it does for the core.
 - **The floor is Ktor 3.0.0,** at `api` scope, since `HttpRequestBuilder` is on the surface. Its own requirements are
-  below the floors kotrace already has. `check` also runs the tests on the newest Ktor 3, as `testOkHttp5` does for
-  OkHttp.
+  below the floors kotrace already has. `check` also runs the tests on the newest Ktor 3: `:ktor3-test`, unpublished,
+  compiles them with it and links the library as built for the floor, on the JVM and iOS.
 
 ### Left out of the first version
 
@@ -134,8 +141,19 @@ the breadcrumb, the strict check, the shared constant, a collector without a spa
 - **One scenario uses a real socket** (Ktor's CIO client and server): the server received the HTTP span's id.
 - **The caller gets the same exception type and cause with and without the plugin** when a request times out.
 - **The library compiles for `iosArm64`.**
-- **Not tried:** the Darwin, OkHttp and Android engines, WebSockets and server-sent events, a physical iPhone, and the
-  cost per call.
+- **The trial did not try** the Darwin, OkHttp and Android engines, WebSockets and server-sent events, a physical
+  iPhone, and the cost per call.
+
+The implementation then found what the trial had missed:
+
+- **`get()` ends its span at the headers before Ktor 3.2.** The trial printed the durations and nobody compared them;
+  the tests now pin both behaviors.
+- **An armed strict check replaced the exception of a failed call,** since a failure the span classifies from a returned
+  value gives it no exception to ride. The plugin keeps the original outside the span.
+- **`sse { }` and `webSocketSession()` are never traced,** as described under "Only inside a trace".
+
+The Darwin engine and Ktor's OkHttp engine carried `traceparent` over a real socket, and a WebSocket session and
+server-sent events gave the same messages and close code with and without a span, on both and on CIO.
 
 ## Options considered
 
@@ -152,8 +170,9 @@ the breadcrumb, the strict check, the shared constant, a collector without a spa
   exception with tracing on.
 - **Move `HttpSpan` to the core and share it: rejected for now.** It breaks `kotrace-okhttp` consumers for one constant.
   A third HTTP integration would reopen the question.
-- **Floor at Ktor 3.2 or later: rejected.** Nothing here needs it, and from 3.3.0 on Ktor would raise a consumer's
-  `kotlin-stdlib` above kotrace's own floor of 2.2.0.
+- **Floor at Ktor 3.2: rejected.** It would make the duration of `get()` one rule instead of two, and its requirements
+  are within kotrace's floors, but it shuts out 3.0 and 3.1 for a difference the documentation can state. From 3.3.0 on,
+  Ktor would also raise a consumer's `kotlin-stdlib` above kotrace's own floor of 2.2.0.
 
 ## Consequences
 
@@ -168,18 +187,15 @@ the breadcrumb, the strict check, the shared constant, a collector without a spa
 - **On a JVM with coroutines' stacktrace recovery on, a timeout is reported twice.** Recovery is on when assertions are,
   so in tests and some debug builds. `HttpRequestTimeoutException` copies itself with no link to the original, so the
   lineage key of ADR-015 cannot match the two. With recovery off, and on iOS, there is one record.
+- **A caller that cancels with a cause may see that cause.** Ktor unwraps the cancellation on its way out, so the span
+  around the call can record the cause as a failure. The HTTP span is `CANCELLED` either way.
 - **Ktor puts the full URL in some exception messages,** its timeout and `ResponseException` among them. kotrace
   delivers the live `Throwable` to an adapter, so a crash sink can receive a query string. That is already true of any
   span around a Ktor call; the module's documentation must say it.
 
-## Acceptance
+## Not covered
 
-The status becomes Accepted when:
-
-- every rule above has a test in `commonTest`, on the JVM and the iOS simulator, on Ktor 3.0.0 and the newest 3.x;
-- WebSockets and server-sent events are shown to open, stay open and close as they do without the plugin;
-- the Darwin engine and the OkHttp engine each pass one request carrying `traceparent`;
-- the README, ARCHITECTURE §7, the troubleshooting row and the changelog describe it.
+A physical iPhone, Ktor's Android engine, and the cost per call.
 
 ---
 

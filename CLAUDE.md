@@ -35,9 +35,9 @@ Break one of these and a test fails. They are not style: they are the contract
 - **Memory is bounded per span** (`maxEventsPerSpan`) **and per collector** (100 attached failures, unique by identity).
 - **A genuine cancellation records no exception.**
 - **Unredacted output never reaches a sink.** `renderTree()` stays behind `@UnredactedTraceRead`.
-- **The module split holds.** The core is pure Kotlin plus coroutines, common to the JVM and iOS; OkHttp and Android/Room live only in their
-  modules; the core never names a JVM-only or library-specific concept (a `FaultPhase` is a domain: `HTTP`,
-  `DATABASE`), because iOS shares it and Ktor is a planned consumer.
+- **The module split holds.** The core is pure Kotlin plus coroutines, common to the JVM and iOS; OkHttp, Ktor and
+  Android/Room live only in their modules; the core never names a JVM-only or library-specific concept (a `FaultPhase`
+  is a domain: `HTTP`, `DATABASE`), because iOS and the Ktor integration share it.
 
 ---
 

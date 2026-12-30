@@ -16,6 +16,10 @@ junit = "4.13.2"
 okhttp = "4.12.0"
 # Test only: the newest OkHttp major, which `:kotrace-okhttp:testOkHttp5` runs the same compiled tests against.
 okhttp5Test = "5.5.0"
+# A consumer floor (ADR-049), on every target: `kotrace-ktor-client` is compiled and tested against it.
+ktor = "3.0.0"
+# Test only: the newest Ktor 3, which `:ktor3-test` compiles and runs the same tests against.
+ktor3Test = "3.6.3"
 mockk = "1.14.11"
 # Matched to the Camailux app (on Gradle 9.3.1): its `-Pkotrace.local` composite pulls this repository into that
 # build, which refuses two AGP versions.
@@ -44,6 +48,24 @@ kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotl
 junit = { module = "junit:junit", version.ref = "junit" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+ktor-client-auth = { module = "io.ktor:ktor-client-auth", version.ref = "ktor" }
+ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
+ktor-server-sse = { module = "io.ktor:ktor-server-sse", version.ref = "ktor" }
+# Test only: `:ktor3-test`.
+ktor3-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor3Test" }
+ktor3-client-auth = { module = "io.ktor:ktor-client-auth", version.ref = "ktor3Test" }
+ktor3-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor3Test" }
+ktor3-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor3Test" }
+ktor3-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor3Test" }
+ktor3-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor3Test" }
+ktor3-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor3Test" }
+ktor3-server-sse = { module = "io.ktor:ktor-server-sse", version.ref = "ktor3Test" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 # Compile only: Room's default query executor, which `kotrace-room` wraps. The version Room's floor depends on.

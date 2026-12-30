@@ -17,7 +17,10 @@ plugins {
 rootProject.name = "kotrace"
 
 include(":kotrace-okhttp")
+include(":kotrace-ktor-client")
 include(":kotrace-room")
+// Unpublished: `kotrace-ktor-client`'s tests, compiled and run against the newest Ktor 3.
+include(":ktor3-test")
 // Unpublished: `kotrace-room`'s real-database tests, compiled and run against the newest Room.
 include(":room28-test")
 // Bill of materials: aligns the versions of every published module.

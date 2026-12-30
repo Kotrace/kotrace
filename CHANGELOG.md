@@ -4,6 +4,15 @@ What changed in each release, and what a consumer must do to upgrade. Every chan
 in [DECISIONS.md](DECISIONS.md). A binary-breaking change bumps the version and gets an entry here in the same commit
 (AGENTS.md § Build And Test).
 
+## 0.11.0 (unreleased)
+
+**Added**
+
+- `kotrace-ktor-client`, for the JVM, Android and iOS: `install(HttpClientTracing)` on a Ktor client opens one HTTP span
+  per request sent inside a trace and writes its `traceparent` (ADR-049). It needs Ktor 3.0 or later. The BOM lists it.
+
+No binary change: 0.10.0 consumers link unchanged.
+
 ## 0.10.0 (2026-12-27)
 
 **Added**

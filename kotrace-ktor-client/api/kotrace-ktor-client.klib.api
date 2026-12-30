@@ -1,0 +1,24 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kotrace:kotrace-ktor-client>
+final class dev.kotrace.ktor.client/HttpClientTracingConfig { // dev.kotrace.ktor.client/HttpClientTracingConfig|null[0]
+    final var spanName // dev.kotrace.ktor.client/HttpClientTracingConfig.spanName|{}spanName[0]
+        final fun <get-spanName>(): kotlin/Function1<io.ktor.client.request/HttpRequestBuilder, kotlin/String> // dev.kotrace.ktor.client/HttpClientTracingConfig.spanName.<get-spanName>|<get-spanName>(){}[0]
+        final fun <set-spanName>(kotlin/Function1<io.ktor.client.request/HttpRequestBuilder, kotlin/String>) // dev.kotrace.ktor.client/HttpClientTracingConfig.spanName.<set-spanName>|<set-spanName>(kotlin.Function1<io.ktor.client.request.HttpRequestBuilder,kotlin.String>){}[0]
+    final var traits // dev.kotrace.ktor.client/HttpClientTracingConfig.traits|{}traits[0]
+        final fun <get-traits>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kotrace.ktor.client/HttpClientTracingConfig.traits.<get-traits>|<get-traits>(){}[0]
+        final fun <set-traits>(kotlin.collections/Map<kotlin/String, kotlin/String>) // dev.kotrace.ktor.client/HttpClientTracingConfig.traits.<set-traits>|<set-traits>(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+}
+
+final object dev.kotrace.ktor.client/HttpClientSpan { // dev.kotrace.ktor.client/HttpClientSpan|null[0]
+    final const val STATUS // dev.kotrace.ktor.client/HttpClientSpan.STATUS|{}STATUS[0]
+        final fun <get-STATUS>(): kotlin/String // dev.kotrace.ktor.client/HttpClientSpan.STATUS.<get-STATUS>|<get-STATUS>(){}[0]
+}
+
+final val dev.kotrace.ktor.client/HttpClientTracing // dev.kotrace.ktor.client/HttpClientTracing|{}HttpClientTracing[0]
+    final fun <get-HttpClientTracing>(): io.ktor.client.plugins.api/ClientPlugin<dev.kotrace.ktor.client/HttpClientTracingConfig> // dev.kotrace.ktor.client/HttpClientTracing.<get-HttpClientTracing>|<get-HttpClientTracing>(){}[0]

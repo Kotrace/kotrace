@@ -18,6 +18,7 @@ class ReadmeSnippetsTest {
     private val sources = listOf(
         "src/jvmTest/kotlin/dev/kotrace/samples/ReadmeSnippets.kt",
         "kotrace-okhttp/src/test/kotlin/dev/kotrace/okhttp/ReadmeSnippets.kt",
+        "kotrace-ktor-client/src/jvmTest/kotlin/dev/kotrace/ktor/client/ReadmeSnippets.kt",
         "kotrace-room/src/test/kotlin/dev/kotrace/room/ReadmeSnippets.kt",
     )
 

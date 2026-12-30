@@ -519,9 +519,9 @@ the time at ingest. An adapter that needs another shape builds it from the recor
 ## 7. Integrations (separate modules)
 
 The core is pure Kotlin (`kotlinx-coroutines` only), a multiplatform library for the JVM and iOS whose platform needs are
-one internal file of `expect` declarations, `internal/Platform.kt` (ADR-048). The integrations below are for the JVM or
-Android. Client/DB glue ships as opt-in modules so a Ktor or
-pure-JVM consumer drags neither:
+one internal file of `expect` declarations, `internal/Platform.kt` (ADR-048). `kotrace-ktor-client` runs on the
+same targets; the other integrations are for the JVM or Android. Each ships as an opt-in module, so a consumer drags no
+library it does not use:
 
 - **`kotrace-okhttp`**: `TracingCallFactory` captures the flow's trace context at `newCall` **on the coroutine
   thread** (where `currentThreadSpan()`/`currentThreadCollector()`/`currentThreadConfig()` still resolve) as a
@@ -535,6 +535,12 @@ pure-JVM consumer drags neither:
   the `FaultHook` as `FaultPhase.HTTP`, and only an armed strict check fails the call (ADR-035). Captured bodies are
   logged as **`sensitive`** events, bounded to `bodyLimit` bytes; a response body is copied as the caller reads
   it (tee-on-read, never read ahead), and streaming and one-shot bodies are omitted (ADR-024).
+- **`kotrace-ktor-client`**: the `HttpClientTracing` plugin for a Ktor client (ADR-049). A Ktor plugin is suspend code
+  in the caller's coroutine, so it calls `span { }` directly and needs no handoff. It intercepts the **send pipeline**,
+  which runs once per request sent, so a retry, a redirect hop and a token refresh each get their own span and
+  `traceparent` whatever the install order. It acts only inside a trace: an auto-root here would report a sink's own
+  upload through the same client, which the sink would upload again. The block returns a failure as a value, so the span
+  can record a timeout that Ktor disguised as a cancellation while the plugin rethrows the original (ADR-020).
 - **`kotrace-room`**: logs each query's SQL template (never the bound arguments) onto the active span, resolved
   via the `currentThreadSpan()` ThreadLocal on Room's query thread. The span gets there through Room's query
   executor, which `tracing()` wraps so each task runs under `TraceHandoff.withCapturedContext` of the thread that
@@ -542,7 +548,7 @@ pure-JVM consumer drags neither:
   callback and one query executor, so an app's own are passed as `delegate` and `queryExecutor` and still run
   (ADR-028/043); a fault in logging or in the capture reaches the `FaultHook` as `FaultPhase.DATABASE` and never
   fails the query (ADR-035).
-- **Writing an integration** (Ktor, a database driver): every telemetry step goes through `runIsolated`
+- **Writing an integration** (an HTTP client, a database driver): every telemetry step goes through `runIsolated`
   (`@KotraceIntegrationApi`, ADR-035), the rule the core itself follows: a fault is told to the hook with the
   integration's `FaultPhase` and a `faultMessage`, and the traced call's own result or exception is never
   replaced.
@@ -699,6 +705,8 @@ The rules below hold everywhere; the decisions that set them are cited. When one
 | A live record snapshots the span's attributes | a value `putAttribute` stamps later reaches the report only | ADR-001/032 |
 | The report is delivered for every status | each sink gates on `status` itself | ADR-013 |
 | A returned failure is classified only when bound to `T` | a result discarded in a `Unit` position is never a failure | ADR-018/020 |
+| A Ktor call outside any span is not traced | no span and no header, even with a live adapter installed; wrap it in `span { }` | ADR-049 |
+| Ktor sends an `sse { }` and a `webSocketSession()` request from the client's own scope | the plugin cannot see the caller's trace: no span, and a `traceparent` only if the caller sets it | ADR-049 |
 | `tracing()` sets Room's query executor | a `setQueryExecutor` after it replaces kotrace's, and suspend reads on Room 2.6 log nothing; an app passes its executor as `queryExecutor` | ADR-043 |
 | No persistence | an in-flight trace is lost on process death | backlog D02 |
 | Span records are report-only, frozen when the report begins | a span still open then has no end, and its later end reaches no adapter; nothing ships before the root ends | ADR-044, backlog D05 |

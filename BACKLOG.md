@@ -77,10 +77,10 @@ _None open._
   deduplication rules), or live span records at each span end behind their own gate. Related: ADR-044, ADR-025.
 
 - **D06: no span kind.** OpenTelemetry's `SpanKind` (client, server, internal, producer, consumer) has no kotrace
-  counterpart, so an exporter maps every span to one kind, and a backend's service graph cannot tell an OkHttp call
-  from local work. **Why now:** kotrace has no server integration yet. **Cost:** a span export is less faithful.
-  **Trigger to repay:** a server integration (Ktor), or an exporter feeding a service graph. **Likely shape:** a
-  kind fixed when the span opens, set by the integrations (`kotrace-okhttp` as client), never inferred later.
+  counterpart, so an exporter maps every span to one kind, and a backend's service graph cannot tell an OkHttp call from
+  local work. **Why now:** kotrace has no server integration yet. **Cost:** a span export is less faithful. **Trigger to
+  repay:** a server integration (Ktor), or an exporter feeding a service graph. **Likely shape:** a kind fixed when the
+  span opens, set by the integrations (`kotrace-okhttp` and `kotrace-ktor-client` as client), never inferred later.
 
 - **D07: a link names a trace, never a span.** `TraceLink` holds a `traceId` only (ADR-009), while an
   OpenTelemetry link targets a span, so an exporter cannot convert a link faithfully. **Why now:** no consumer

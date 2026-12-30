@@ -69,6 +69,9 @@ timeline, reports it twice.
    new one are birthplaces (ADR-015), even when the new one carries the original as its `cause`. Rethrow the
    original instead if one record is wanted.
 5. **Two adapters feed one backend.**
+6. **It is a Ktor request timeout, on a JVM with assertions on.** Coroutines then copies a thrown exception to recover
+   its stack trace, and the copy of `HttpRequestTimeoutException` has no link to the original: the HTTP span and the
+   span around it each record one (ADR-049). A release build and iOS record one.
 
 ## An attribute is missing from a record
 
@@ -125,6 +128,14 @@ timeline, reports it twice.
   the caller's coroutine, and `runBlocking` starts with no trace context. Start it in
   `response.request.traceHandoff()?.asCoroutineContext()` (ADR-046); a call not made through `TracingCallFactory`
   has no handoff.
+- **A Ktor call has no HTTP span and sends no `traceparent`.** `HttpClientTracing` acts only inside a trace (ADR-049):
+  wrap the call in `span { }`, and check that its coroutine inherits the caller's context. Two of Ktor's own calls do
+  not: `sse { }` and `webSocketSession()` send from the client's scope. Use `webSocket { }`, and set the header by hand
+  for `sse { }` (README § Using with Ktor). A response served by `HttpCache` sent no request, so it has no span.
+- **A Ktor call shows several HTTP spans, some `ERROR`, under an `OK` trace.** Each request sent has its own: a retry, a
+  redirect hop, a token refresh. Count traces, not HTTP spans, to count calls.
+- **A Ktor HTTP span is shorter than the call.** On Ktor 3.0 and 3.1, and with `prepareGet().execute { }`, it ends at
+  the response headers; the body is read after it (ADR-049).
 - **A record has a `scope_id` but no `trace_id`.** It was emitted outside any span, inside a `withScope` or under the
   installed fallback scope (ADR-010/038).
 - **On iOS a span-less record lacks its `withScope` id,** or carries the fallback's. Wrap the emit in

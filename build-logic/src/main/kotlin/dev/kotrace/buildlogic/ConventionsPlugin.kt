@@ -25,7 +25,7 @@ import java.io.File
 import java.util.Properties
 
 /**
- * The conventions every published kotrace module shares, in one place so a new module (Ktor, a KMP target) cannot
+ * The conventions every published kotrace module shares, in one place so a new module cannot
  * drift from them. Each part waits for the plugin it configures, so a module applies this next to its own plugins
  * and keeps only what is particular to it:
  * - **Kotlin, on every target:** the consumer baseline (ADR-027) and the `KotraceIntegrationApi` opt-in
@@ -91,7 +91,7 @@ class ConventionsPlugin : Plugin<Project> {
         registerCheckAndroidApi(project, jarTask = "jar")
     }
 
-    /** The core: its JVM target keeps every rule of a JVM module. */
+    /** The core and `kotrace-ktor-client`: the JVM target keeps every rule of a JVM module. */
     @OptIn(ExperimentalAbiValidation::class)
     private fun configureMultiplatform(project: Project) {
         val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)

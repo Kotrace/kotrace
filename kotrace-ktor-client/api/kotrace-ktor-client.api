@@ -1,0 +1,16 @@
+public final class dev/kotrace/ktor/client/HttpClientSpan {
+	public static final field INSTANCE Ldev/kotrace/ktor/client/HttpClientSpan;
+	public static final field STATUS Ljava/lang/String;
+}
+
+public final class dev/kotrace/ktor/client/HttpClientTracingConfig {
+	public final fun getSpanName ()Lkotlin/jvm/functions/Function1;
+	public final fun getTraits ()Ljava/util/Map;
+	public final fun setSpanName (Lkotlin/jvm/functions/Function1;)V
+	public final fun setTraits (Ljava/util/Map;)V
+}
+
+public final class dev/kotrace/ktor/client/HttpClientTracingKt {
+	public static final fun getHttpClientTracing ()Lio/ktor/client/plugins/api/ClientPlugin;
+}
+

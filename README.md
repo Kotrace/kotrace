@@ -40,7 +40,8 @@ contract, so an OpenTelemetry upgrade later is additive.
   It defaults to `false`, like `acceptsSensitive`, so an adapter that declares nothing gets records with empty
   attribute maps. It filters the span's attributes, the event's own and each link's on every record handed to that
   adapter, live and report; the span keeps them all, so two adapters on one flow see different views. kotrace's own
-  keys (`Span.EVENTS_DROPPED_ATTRIBUTE`, `kotrace-okhttp`'s `HttpSpan.STATUS` / `HttpSpan.OUTCOME`) are public
+  keys (`Span.EVENTS_DROPPED_ATTRIBUTE`, `kotrace-okhttp`'s `HttpSpan.STATUS` / `HttpSpan.OUTCOME`,
+  `kotrace-ktor-client`'s `HttpClientSpan.STATUS`) are public
   constants, admitted by name like any other. The predicate runs per attribute per adapter, often on the logging
   thread: keep it cheap. A throwing one rejects that attribute and reaches the `FaultHook` (`live.attribute`,
   `spanless.attribute`, `report.attribute`).
@@ -142,6 +143,9 @@ implementation("dev.kotrace:kotrace:0.10.0")
 // OkHttp integration only: the traceparent-on-the-wire glue. Pulls the core transitively.
 implementation("dev.kotrace:kotrace-okhttp:0.10.0")
 
+// Ktor client integration only (JVM, Android, iOS), from 0.11.0: one span per request and traceparent. Pulls the core.
+implementation("dev.kotrace:kotrace-ktor-client:0.11.0")
+
 // Room integration only (Android): logs each query's SQL onto the active span. Pulls the core.
 implementation("dev.kotrace:kotrace-room:0.10.0")
 ```
@@ -157,12 +161,13 @@ implementation("dev.kotrace:kotrace-okhttp")
 
 The core is a Kotlin Multiplatform library for the JVM (Android included) and iOS (`iosArm64`, `iosSimulatorArm64`): a
 shared module depends on `dev.kotrace:kotrace` in `commonMain`, and Gradle picks each target's artifact. A Maven build
-names the JVM one itself, `dev.kotrace:kotrace-jvm` (ADR-048).
+names the JVM one itself, `dev.kotrace:kotrace-jvm` (ADR-048). `kotrace-ktor-client` is published the same way, for the
+same targets.
 
-Core imports are `dev.kotrace.*`; the OkHttp module is `dev.kotrace.okhttp.*` and the Room module is
-`dev.kotrace.room.*`. The core is pure Kotlin (`kotlinx-coroutines` only); take `kotrace-okhttp` only if
-you use OkHttp and `kotrace-room` (Android) only if you use Room, so a Ktor or pure-JVM consumer never
-drags an HTTP client or Android.
+Core imports are `dev.kotrace.*`; the OkHttp module is `dev.kotrace.okhttp.*`, the Ktor client module is
+`dev.kotrace.ktor.client.*` and the Room module is `dev.kotrace.room.*`. The core is pure Kotlin (`kotlinx-coroutines`
+only); take `kotrace-okhttp`, `kotrace-ktor-client` or `kotrace-room` (Android) only if you use that library, so no
+consumer drags an HTTP client or Android it does not use.
 
 **Minimum versions** (ADR-027). The artifacts are compiled against, and declare, the oldest versions they
 support. A newer version in your build wins through normal dependency resolution; kotrace never upgrades yours.
@@ -173,8 +178,9 @@ support. A newer version in your build wins through normal dependency resolution
 | Kotlin (your compiler), iOS | 2.4 (a native library is readable only from the version that built it) |
 | `kotlinx-coroutines-core` | 1.10.2 |
 | OkHttp (`kotrace-okhttp`) | 4.12.0 (the tests also run on 5.x) |
+| Ktor (`kotrace-ktor-client`) | 3.0.0 (the tests also run on the newest 3.x) |
 | Room (`kotrace-room`) | 2.6.1 (`compileOnly`: your own version is used; the real-database tests also run on 2.8.4) |
-| Android `minSdk` | 21 (`kotrace-room` declares it; the core and `kotrace-okhttp` call no newer Android API) |
+| Android `minSdk` | 21 (`kotrace-room` declares it; the core, `kotrace-okhttp` and `kotrace-ktor-client` call no newer Android API) |
 | Java (JVM modules) | 11, bytecode and API |
 
 **Upgrading.** [CHANGELOG.md](CHANGELOG.md) lists each release's changes and what to migrate: read it before
@@ -276,6 +282,9 @@ context, from the coroutine thread) + `TracingInterceptor` (reads the tag on OkH
 `traceparent`). The split is deliberate: the interceptor cannot see the coroutine context. Wrap the
 client's `Call.Factory` with the factory and add the interceptor. A call passes through both untouched when nothing
 would consume its span: no active span or collector, and no live adapter.
+
+For Ktor, `kotrace-ktor-client/` holds the `HttpClientTracing` client plugin, for the JVM, Android and iOS. It is
+suspend code in the caller's coroutine, so it opens its span with `span { }` and needs no handoff.
 
 For Room, `kotrace-room/` (Android) holds `TracingQueryCallback` + the `RoomDatabase.Builder.tracing()`
 installer: SQL onto the active span, resolved via `currentThreadSpan()` on Room's query thread, where
@@ -394,6 +403,66 @@ you never read logs nothing.
 
 See `demo/…/Main.kt` for a full end-to-end run.
 
+## Using with Ktor
+
+One plugin on the client, on the JVM, Android and iOS (ADR-049). Inside a span, **each request sent gets its own HTTP
+span and `traceparent`**: a retry, a redirect hop, a token refresh and the request repeated after it are siblings under
+the caller's span, wherever the plugin stands in the install order. A response `HttpCache` serves without a request
+opens none.
+
+<!-- snippet: ktor-setup -->
+```kotlin
+import dev.kotrace.ktor.client.HttpClientTracing
+
+val client = HttpClient { install(HttpClientTracing) }
+
+// traceparent goes on the wire; the span emits http.status, and a code of 400 or more flips it to ERROR.
+suspend fun price(): String = span("pricing.fetch") { client.get(pricingUrl).bodyAsText() }
+```
+
+**Only inside a trace.** With no current span and no `SpanCollector`, a call passes through untouched: no span, no
+header, even with a live adapter installed. Wrap a lone call in `span { }`. So a trace sink may upload through the
+traced client, as long as it uploads from a coroutine of its own.
+
+**`sse { }` and `webSocketSession()` are not traced.** Ktor sends their request from the client's own scope, where the
+caller's trace is not visible. `webSocket { }` is traced; its span ends with the handshake. To keep the backend in the
+trace, set the header yourself; an untraced request keeps it:
+
+<!-- snippet: ktor-sse -->
+```kotlin
+suspend fun prices() = span("pricing.watch") {
+    val traceparent = currentSpan()?.toTraceparent()
+    client.sse(pricingUrl, request = { traceparent?.let { header(TRACEPARENT_HEADER, it) } }) {
+        incoming.collect { event -> show(event.data) }
+    }
+}
+```
+
+**Names, traits and attributes.** The span is named `http <METHOD>`, never the URL (ADR-021): return a sanitized route
+template to tell endpoints apart. `traits` are the filter dimensions `acceptsSpan` reads. The span's one attribute is
+`http.status` (`HttpClientSpan.STATUS`), the same key as OkHttp's, which an adapter receives only if its policy admits
+it:
+
+<!-- snippet: ktor-config -->
+```kotlin
+val client = HttpClient {
+    install(HttpClientTracing) {
+        spanName = { request -> "http ${request.method.value} ${routeTemplateOf(request)}" }  // e.g. /users/{id}
+        traits = mapOf("layer" to "network")
+    }
+}
+```
+
+**What a span measures.** From Ktor 3.2 on, `client.get()` reads the whole body before its span ends, so the span
+includes the download and records a failure there. On Ktor 3.0 and 3.1, and with `prepareGet().execute { }`, it ends at
+the response headers, and a failed read is recorded by the span around it.
+
+**Failures.** The caller gets the exception it would get without the plugin. A request timeout is recorded as Ktor's
+`HttpRequestTimeoutException` and ends the span `ERROR`; a call its caller cancelled ends `CANCELLED` with no record.
+Each request leaves one `sensitive` breadcrumb with its method, path, code and time. Headers and bodies are not logged:
+Ktor's `Logging` plugin does that. **Ktor writes the full URL into some exception messages,** its timeout and
+`ResponseException` among them, so a crash sink that ships messages can ship a query string.
+
 ## Using with Room
 
 One call in the builder. `db.tracing()` installs a `QueryCallback` that logs each statement's SQL onto
@@ -500,6 +569,7 @@ coroutine (same idea as OkHttp's request-tag bridge).
 | `viewModelScope.launch`, suspend repo/usecase | yes | `span("…") { }` | ambient parent + collector flow with the context |
 | `withContext(Dispatchers.IO/Default)` hop | yes | `span { }` spans the hop | `SpanContext` is a `ThreadContextElement`, re-mirrored on the new thread |
 | Retrofit / OkHttp call | yes (call site) | `TracingCallFactory` + `TracingInterceptor`, call inside `span { }` | factory captures the flow's context on the coroutine thread; interceptor opens and ends one http span per execution on OkHttp's thread via the request tag (ADR-023) |
+| Ktor client call | yes | `install(HttpClientTracing)`, call inside `span { }` | the plugin runs in the caller's coroutine and opens one http span per request sent (ADR-049) |
 | Room suspend DAO query | yes | `db.tracing()` | `QueryCallback` reads `currentThreadSpan()` inline on Room's query thread, where `tracing()`'s query executor carries the caller's span (ADR-043) |
 | `CoroutineWorker.doWork()` | yes | `span { }` | it hands you a coroutine |
 | Non-suspend factory/interceptor invoked **inline on the coroutine thread** | no (but on that thread) | `startSpan()` / `Span.end()` (opt-in `@NonSuspendTracingBridge`) | the mirror is live inline: the one legitimate `startSpan` site (ADR-003) |
@@ -541,7 +611,7 @@ Source: `demo/src/main/kotlin/dev/kotrace/demo/Main.kt`.
 - README code is compiled: every ```` ```kotlin ```` block is preceded by `<!-- snippet: name -->`, and a Kotlin
   snippet has a twin, a `// README snippet: name` region in a module's `ReadmeSnippets.kt` that `check`
   compiles. `ReadmeSnippetsTest` fails when the two differ; build-script blocks are tagged `gradle` (ADR-030).
-- `./gradlew dokkaGenerate` builds the API documentation of the core, `kotrace-okhttp` and `kotrace-room`, with
+- `./gradlew dokkaGenerate` builds the API documentation of the core and every integration, with
   warnings as errors.
 
 ## Publishing

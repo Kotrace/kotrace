@@ -1,7 +1,7 @@
 package dev.kotrace.bridge
 
 /**
- * Marks the API an integration module (`kotrace-okhttp`, `kotrace-room`, a Ktor integration) builds on, as opt-in
+ * Marks the API an integration module (`kotrace-okhttp`, `kotrace-ktor-client`, `kotrace-room`) builds on, as opt-in
  * (ADR-035). An application has no use for it: its own faults are its own, never the
  * [dev.kotrace.adapter.FaultHook]'s.
  *
