@@ -43,6 +43,7 @@ This repository is a Kotlin Multiplatform tracing library for the JVM, Android a
 - Building needs JDK 17+ to launch Gradle 9.3 (the daemon runs on JetBrains JDK 21, auto-provisioned); published artifacts target Java 11.
 - Run focused tests with Gradle where possible, for example `./gradlew jvmTest` for the core and `./gradlew iosSimulatorArm64Test` for its iOS side (macOS with Xcode).
 - Run `./gradlew build` before finishing broad or cross-module changes.
+- CI (`.github/workflows/build.yml`) runs `./gradlew build dokkaGenerate` on a GitHub-hosted macOS runner for every pull request and every push to `main`. The repository is public: never give it a self-hosted runner, since a pull request from anyone would run code there. CI never publishes.
 - Run `./gradlew dokkaGenerate` when touching public KDoc or samples, because Dokka warnings are configured to fail (core and every integration).
 - KDoc `@sample` targets live in `src/samples/kotlin`, or `src/samplesJvm/kotlin` for a JVM-only declaration, and compile with `jvmMain` (ADR-007/048). A KDoc link in `commonMain` cannot name a JVM-only declaration: write it in backticks. Keep every sample `internal`; the package is excluded from the jars and the API documentation.
 - Kotlin snippets in the README and `docs/writing-adapters.md` are compiled: edit the `// README snippet:` region in the module's `ReadmeSnippets.kt` together with the document's block; `ReadmeSnippetsTest` fails on drift.

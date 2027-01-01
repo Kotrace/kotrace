@@ -1,0 +1,43 @@
+# The whole gate, as AGENTS.md describes it: every module's `check` (tests on the JVM and the iOS simulator, API dumps,
+# Android API level, build-logic) and the API documentation, whose warnings are errors. It never publishes.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running build; every commit pushed to main keeps its own.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # macOS, because the iOS tests need Xcode. The image also has the Android SDK, found through ANDROID_HOME.
+    # Always a GitHub-hosted runner: this repository is public, so a pull request from anyone runs code here.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Launches Gradle; the daemon runs on the JDK that gradle/gradle-daemon-jvm.properties names.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew build dokkaGenerate --continue
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7

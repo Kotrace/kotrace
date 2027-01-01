@@ -215,6 +215,9 @@ published artifacts target Java 11 bytecode. An Android SDK is needed (`sdk.dir`
 levels. The iOS targets need macOS with Xcode; elsewhere Gradle skips their tests. No secrets are needed to build or
 test.
 
+GitHub Actions runs `./gradlew build dokkaGenerate` on macOS for every pull request and every push to `main`
+(`.github/workflows/build.yml`), the iOS simulator tests included.
+
 ## Performance
 
 The benchmark suite lives in the non-published `:benchmarks` module. The figures below are steady-state
@@ -622,8 +625,8 @@ Source: `demo/src/main/kotlin/dev/kotrace/demo/Main.kt`.
 
 `dev.kotrace:kotrace` is served as a **static Maven repository over GitHub Pages** at
 `https://maven.kotrace.dev` (a dedicated repository, custom domain via `CNAME`). Consumers pull anonymously
-because a static repository needs no auth. Publishing is manual (no CI Runner), from macOS with Xcode, where the iOS
-tests run (ADR-048):
+because a static repository needs no auth. Publishing is manual (CI builds and tests, and never publishes), from macOS
+with Xcode, where the iOS tests run (ADR-048):
 
 1. Clone the dedicated Maven repository locally.
 2. Point the build at it (in `~/.gradle/gradle.properties` or via `-P`):
